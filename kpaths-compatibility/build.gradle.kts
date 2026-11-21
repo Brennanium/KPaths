@@ -1,5 +1,5 @@
 plugins {
-  id("dev.knapshots.compatibility")
+  id("io.github.brennanium.knapshots.compatibility")
 }
 
 val knapshotsCheckout = providers.gradleProperty("knapshots.checkout")

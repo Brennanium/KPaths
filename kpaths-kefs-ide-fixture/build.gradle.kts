@@ -14,7 +14,7 @@ repositories {
 }
 
 dependencies {
-  implementation("dev.knapshots:knapshots-editor:0.1.0-SNAPSHOT")
+  implementation("io.github.brennanium:knapshots-editor:0.1.0-SNAPSHOT")
   intellijPlatform {
     local(providers.gradleProperty("kpaths.idePath").orElse("/Applications/Android Studio.app"))
     bundledPlugin("org.jetbrains.kotlin")

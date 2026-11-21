@@ -58,7 +58,7 @@ kotlin {
     jvmTest {
       kotlin.srcDir("src/test/kotlin")
       kotlin.srcDir("src/knapshotsTest/kotlin")
-      dependencies { implementation("dev.knapshots:knapshots-ksp:0.1.0-SNAPSHOT") }
+      dependencies { implementation("io.github.brennanium:knapshots-ksp:0.1.0-SNAPSHOT") }
       dependencies {
         implementation(kotlin("test"))
         implementation(libs.junit.jupiter)

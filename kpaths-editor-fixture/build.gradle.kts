@@ -1,11 +1,11 @@
 plugins {
   alias(libs.plugins.kotlin.jvm)
-  id("dev.knapshots.compatibility")
+  id("io.github.brennanium.knapshots.compatibility")
 }
 
 dependencies {
-  testImplementation("dev.knapshots:knapshots-editor-junit:0.1.0-SNAPSHOT")
-  testImplementation("dev.knapshots:knapshots-ide-runner:0.1.0-SNAPSHOT")
+  testImplementation("io.github.brennanium:knapshots-editor-junit:0.1.0-SNAPSHOT")
+  testImplementation("io.github.brennanium:knapshots-ide-runner:0.1.0-SNAPSHOT")
   testImplementation(libs.junit.jupiter)
   testRuntimeOnly("org.junit.platform:junit-platform-launcher")
   testRuntimeOnly(project(":kpaths-core"))
