@@ -107,7 +107,7 @@ class KPathsGradlePluginTest {
     assertContains(first.output, "KPATHS_GRADLE_PLUGIN_OK")
     val second = run()
     assertContains(second.output, "Configuration cache entry reused")
-    assertEquals("dev.kpaths.compiler-plugin", KPathsGradlePlugin().getCompilerPluginId())
+    assertEquals("dev.kpaths.compiler.plugin", KPathsGradlePlugin().getCompilerPluginId())
   }
 
   private fun Path.toGradlePath(): String = toAbsolutePath().toString().replace("\\", "\\\\")

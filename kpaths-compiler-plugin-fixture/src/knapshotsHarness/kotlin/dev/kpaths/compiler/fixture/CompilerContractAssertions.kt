@@ -26,7 +26,7 @@ private fun FutureCompilerPluginContractTest.embeddedHost(): CompilerHost {
         CompilerSnapshotKind.IR -> "irSnapshot"
         else -> error("Unsupported KPaths capture: ${kind.name}")
       }
-      listOf("-P", "plugin:dev.kpaths.compiler-plugin:$option=$path")
+      listOf("-P", "plugin:dev.kpaths.compiler.plugin:$option=$path")
     } },
   )
 }

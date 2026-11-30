@@ -11,7 +11,7 @@ The Gradle plugin configures the build, the compiler plugin generates paths, and
 | Component or identifier | KPaths name | Purpose |
 | --- | --- | --- |
 | Gradle plugin ID | `dev.kpaths.gradle-plugin` | Apply this plugin to a Gradle project. It configures the Kotlin compilations that use KPaths. |
-| Compiler plugin ID | `dev.kpaths.compiler-plugin` | Identifies the loaded compiler plugin to Kotlin, including when passing compiler options. |
+| Compiler plugin ID | `dev.kpaths.compiler.plugin` | Identifies the loaded compiler plugin to Kotlin, including when passing compiler options. |
 | Compiler plugin artifact | `io.github.brennanium:kpaths-compiler-plugin-jvm` | Maven group and artifact for the JAR Gradle loads into the build's Kotlin compiler. |
 | IDE plugin through KEFS | `io.github.brennanium:kpaths-compiler-plugin-jvm` | An IDE-compatible build of the compiler plugin that KEFS loads into Android Studio's bundled Kotlin compiler. |
 

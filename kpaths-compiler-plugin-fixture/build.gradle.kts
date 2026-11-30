@@ -92,7 +92,7 @@ tasks.named<Test>("jvmTest") {
   systemProperty("kpaths.snippet.classpath", files(snippetArtifact("kpaths-core"), snippetArtifact("kpaths-annotations"),
     snippetArtifact("kpaths-compiler-plugin-fixture"), snippetArtifact("kpaths-compiler-plugin-integration-fixture")).asPath)
   systemProperty("knapshots.compiler.pluginJar", snippetArtifact("kpaths-compiler-plugin").absolutePath)
-  systemProperty("knapshots.compiler.pluginId", "dev.kpaths.compiler-plugin")
+  systemProperty("knapshots.compiler.pluginId", "dev.kpaths.compiler.plugin")
   systemProperty("knapshots.compiler.firOption", "firSnapshot")
   systemProperty("knapshots.compiler.irOption", "irSnapshot")
   systemProperty("knapshots.compiler.record", snapshotRecording.get())
