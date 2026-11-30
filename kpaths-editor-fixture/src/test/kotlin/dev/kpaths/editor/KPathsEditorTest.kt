@@ -17,7 +17,6 @@ class KPathsEditorTest {
         val namePath = Person.Paths.name
         val messagePath = Event.Paths.Message.text
       """ + if (mode == "diagnostic") "\nval invalid: Int = \"wrong\"\n" else "",
-      awaitReferences = if (mode == "disabled") emptySet() else setOf("Person.Paths.name", "Event.Paths.Message.text"),
     ) {
       if (mode == "disabled") {
         diagnostics { error("Unresolved reference"); error("Unresolved reference") }
