@@ -26,16 +26,16 @@ run_check() {
   if "$@"; then report "$name" passed; else report "$name" failed; failed=1; fi
 }
 
-publication=(./gradlew --no-configuration-cache -I gradle/local-test-repository.init.gradle
-  :kpaths-gradle-plugin:publishAllPublicationsToConsumerVerificationRepository
-  :kpaths-compiler-plugin:publishJvmPublicationToConsumerVerificationRepository
-  :kpaths-core:publishKotlinMultiplatformPublicationToConsumerVerificationRepository
-  :kpaths-annotations:publishKotlinMultiplatformPublicationToConsumerVerificationRepository)
+publication=(./gradlew --no-configuration-cache
+  :kpaths-gradle-plugin:publishAllPublicationsToFunctionalTestRepository
+  :kpaths-compiler-plugin:publishAllPublicationsToFunctionalTestRepository
+  :kpaths-core:publishKotlinMultiplatformPublicationToFunctionalTestRepository
+  :kpaths-annotations:publishKotlinMultiplatformPublicationToFunctionalTestRepository)
 case ",$platforms," in
-  *",jvm,"*) publication+=( :kpaths-core:publishJvmPublicationToConsumerVerificationRepository :kpaths-annotations:publishJvmPublicationToConsumerVerificationRepository ) ;;
+  *",jvm,"*) publication+=( :kpaths-core:publishJvmPublicationToFunctionalTestRepository :kpaths-annotations:publishJvmPublicationToFunctionalTestRepository ) ;;
 esac
 case ",$platforms," in
-  *",native,"*) publication+=( :kpaths-core:publishIosSimulatorArm64PublicationToConsumerVerificationRepository :kpaths-annotations:publishIosSimulatorArm64PublicationToConsumerVerificationRepository ) ;;
+  *",native,"*) publication+=( :kpaths-core:publishIosSimulatorArm64PublicationToFunctionalTestRepository :kpaths-annotations:publishIosSimulatorArm64PublicationToFunctionalTestRepository ) ;;
 esac
 if "${publication[@]}"; then ready=1; report artifacts passed; else ready=0; report artifacts failed; failed=1; fi
 

@@ -1,3 +1,5 @@
+> Historical extraction notes: references below to separate IDE artifacts and legacy editor drivers describe earlier experiments. KPaths now uses a multi-version compiler plugin JAR.
+
 # Knapshots extraction handoff
 
 > Historical handoff: Knapshots has since been extracted, and KPaths now uses it for testing. The descriptions and instructions below document the original migration plan; see [compatibility testing](scripts/README.md) for the current setup.

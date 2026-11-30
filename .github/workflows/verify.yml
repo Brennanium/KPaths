@@ -27,7 +27,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Test matrix orchestration
-        run: python3 -m unittest scripts/test_knapshots_compiler_driver.py scripts/test_knapshots_editor_driver.py
+        run: python3 -m unittest scripts/test_knapshots_compiler_driver.py
       - id: versions
         env:
           REQUESTED_VERSIONS: ${{ inputs.versions }}

@@ -14,7 +14,7 @@ pluginManagement {
     }
   }
   repositories {
-    maven { url = uri("../build/consumer-verification/repository") }
+    maven { url = uri("../build/functionalTestRepo") }
     if ("-dev-" in testKotlinVersion) {
       listOf("dev", "experimental", "bootstrap").forEach { channel ->
         maven("https://packages.jetbrains.team/maven/p/kt/$channel/")
@@ -26,7 +26,7 @@ pluginManagement {
 }
 dependencyResolutionManagement {
   repositories {
-    maven { url = uri("../build/consumer-verification/repository") }
+    maven { url = uri("../build/functionalTestRepo") }
     if ("-dev-" in providers.gradleProperty("kpaths.testKotlinVersion").get()) {
       listOf("dev", "experimental", "bootstrap").forEach { channel ->
         maven("https://packages.jetbrains.team/maven/p/kt/$channel/")

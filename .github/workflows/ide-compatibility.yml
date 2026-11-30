@@ -2,10 +2,40 @@ name: IDE compatibility
 
 on:
   pull_request:
-    paths-ignore: ['**/*.md']
+    paths:
+      - 'kpaths-compiler-plugin/**'
+      - 'kpaths-compiler-plugin-contributor/**'
+      - 'kpaths-codegen-model/**'
+      - 'kpaths-gradle-plugin/**'
+      - 'kpaths-editor-fixture/**'
+      - 'kpaths-compatibility/**'
+      - 'kpaths-kefs-ide-fixture/ide-compatibility.json'
+      - 'scripts/ide_compatibility_matrix.py'
+      - 'gradle/libs.versions.toml'
+      - 'gradle/knapshots-revision.txt'
+      - 'settings.gradle.kts'
+      - 'build.gradle.kts'
+      - '.github/workflows/ide-compatibility.yml'
+      - '.github/actions/checkout-knapshots/**'
+      - '!**/*.md'
   push:
     branches: [main, 'ci/ide-compatibility/**']
-    paths-ignore: ['**/*.md']
+    paths:
+      - 'kpaths-compiler-plugin/**'
+      - 'kpaths-compiler-plugin-contributor/**'
+      - 'kpaths-codegen-model/**'
+      - 'kpaths-gradle-plugin/**'
+      - 'kpaths-editor-fixture/**'
+      - 'kpaths-compatibility/**'
+      - 'kpaths-kefs-ide-fixture/ide-compatibility.json'
+      - 'scripts/ide_compatibility_matrix.py'
+      - 'gradle/libs.versions.toml'
+      - 'gradle/knapshots-revision.txt'
+      - 'settings.gradle.kts'
+      - 'build.gradle.kts'
+      - '.github/workflows/ide-compatibility.yml'
+      - '.github/actions/checkout-knapshots/**'
+      - '!**/*.md'
   workflow_dispatch:
     inputs:
       versions:
@@ -35,7 +65,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Test IDE matrix and runner helpers
-        run: python3 -m unittest scripts/test_knapshots_editor_driver.py scripts/test_ide_sandbox.py scripts/test_ide_compatibility_matrix.py scripts/test_verify_kefs_compatibility.py scripts/test_editor_testing_config.py scripts/test_editor_project_model.py scripts/test_prototype_editor_project.py
+        run: python3 -m unittest scripts/test_ide_compatibility_matrix.py
       - name: Select IDE matrix
         id: select
         env:
@@ -50,9 +80,37 @@ jobs:
           echo "### Android Studio test selectors" >> "$GITHUB_STEP_SUMMARY"
           echo "\`$versions\`" >> "$GITHUB_STEP_SUMMARY"
 
+  candidate:
+    name: Build one compiler plugin candidate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/checkout-knapshots
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Publish candidate to a local repository
+        run: |
+          ./gradlew \
+            :kpaths-compiler-plugin:publishAllPublicationsToFunctionalTestRepository \
+            :kpaths-gradle-plugin:publishAllPublicationsToFunctionalTestRepository \
+            :kpaths-core:publishJvmPublicationToFunctionalTestRepository \
+            :kpaths-annotations:publishJvmPublicationToFunctionalTestRepository \
+            --no-configuration-cache
+          cd build/functionalTestRepo
+          find io/github/brennanium/kpaths-compiler-plugin-jvm -name '*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' -exec shasum -a 256 {} \; > compiler-candidate.sha256
+          test "$(wc -l < compiler-candidate.sha256 | tr -d ' ')" = 1
+      - uses: actions/upload-artifact@v6
+        with:
+          name: kpaths-compiler-candidate
+          path: build/functionalTestRepo/
+          if-no-files-found: error
+
   ide:
     name: Android Studio ${{ matrix.version }} / ${{ matrix.os }}
-    needs: matrix
+    needs: [matrix, candidate]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     strategy:
@@ -77,22 +135,15 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Verify editor model export with included builds
-        env:
-          KPATHS_RUN_EDITOR_MODEL_INTEGRATION: '1'
-        run: >-
-          python3 -m unittest
-          scripts.test_editor_testing_model_integration.EditorTestingModelIntegrationTest.test_export_uses_build_metadata_and_honors_version_override
-          scripts.test_editor_testing_model_integration.EditorTestingModelIntegrationTest.test_export_rejects_an_invalid_main_build_project
+      - uses: actions/download-artifact@v7
+        with:
+          name: kpaths-compiler-candidate
+          path: build/functionalTestRepo
+      - name: Verify candidate identity
+        run: cd build/functionalTestRepo && shasum -a 256 -c compiler-candidate.sha256
       - name: Install virtual display
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y xvfb
-      - name: Configure Android SDK for imported project
-        if: runner.os == 'Linux'
-        shell: bash
-        run: |
-          test -n "$ANDROID_HOME"
-          printf 'sdk.dir=%s\n' "$ANDROID_HOME" > kpaths-kefs-ide-fixture/consumer/local.properties
       - name: Test IDE and imported consumer
         timeout-minutes: 45
         env:
@@ -103,8 +154,11 @@ jobs:
           set -euo pipefail
           export GRADLE_OPTS="-Dorg.gradle.java.installations.paths=$KPATHS_JDK25"
           mkdir -p build/ide-compatibility
-          ./gradlew :kpaths-compatibility:editorCompatibility --ide-version "$IDE_SELECTOR" --no-configuration-cache \
+          ./gradlew :kpaths-compatibility:editorCompatibility --ide-version "$IDE_SELECTOR" --skip-preparation --no-configuration-cache \
             2>&1 | tee build/ide-compatibility/runner.log
+      - name: Verify candidate was unchanged
+        if: always()
+        run: cd build/functionalTestRepo && shasum -a 256 -c compiler-candidate.sha256
       - name: Summarize resolved versions
         if: always()
         shell: bash
@@ -125,16 +179,8 @@ jobs:
           path: |
             build/ide-compatibility/
             kpaths-compatibility/build/reports/knapshots/
-            kpaths-kefs-ide-fixture/build/consumer-probe*.txt
-            kpaths-kefs-ide-fixture/build/consumer-probe*.log
-            kpaths-kefs-ide-fixture/build/ide-probe/**/log/
-            kpaths-kefs-ide-fixture/build/reports/tests/
-            kpaths-kefs-ide-fixture/build/test-results/
-            kpaths-compiler-plugin-ide-fixture/build/reports/tests/
-            kpaths-compiler-plugin-ide-fixture/build/test-results/
             kpaths-editor-fixture/build/reports/tests/
             kpaths-editor-fixture/build/test-results/
-            kpaths-kefs-ide-fixture/.intellijPlatform/sandbox/**/log_runIde/
           if-no-files-found: warn
           include-hidden-files: true
           retention-days: 14

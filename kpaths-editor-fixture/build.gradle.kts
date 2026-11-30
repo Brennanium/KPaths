@@ -11,29 +11,25 @@ dependencies {
 }
 
 knapshots {
-  repository.set(rootProject.layout.buildDirectory.dir("consumer-verification/repository"))
+  repository.set(rootProject.layout.buildDirectory.dir("functionalTestRepo"))
   editor {
     gradlePlugin {
       id.set("dev.kpaths.gradle-plugin")
       version.set(project.version.toString())
     }
-    idePlugin {
-      kefs {
-        idePlugin.set("io.github.brennanium:kpaths-compiler-plugin-jvm")
-        repository.set(rootProject.layout.projectDirectory.dir("kpaths-kefs-ide-fixture/build/kefs-repository"))
-        enabled.set(providers.gradleProperty("kpaths.editorMode").orElse("enabled").map { it != "disabled" })
-      }
-    }
+    idePlugin { kefs { } }
   }
 }
 
 tasks.test {
-  outputs.upToDateWhen { !providers.gradleProperty("kpaths.editorIntegration").isPresent }
-  useJUnitPlatform {
-    if (!providers.gradleProperty("kpaths.editorIntegration").isPresent) excludeTags("ide-integration")
-  }
-  systemProperty("kpaths.editorMode", providers.gradleProperty("kpaths.editorMode").orElse("enabled").get())
-  providers.gradleProperty("kpaths.editorReportDirectory").orNull?.let {
-    systemProperty("knapshots.editor.reportDirectory", it)
-  }
+  useJUnitPlatform { excludeTags("ide-integration") }
+}
+
+tasks.register<Test>("editorTest") {
+  description = "Runs the imported-project editor assertions in Android Studio."
+  group = "verification"
+  testClassesDirs = sourceSets.test.get().output.classesDirs
+  classpath = sourceSets.test.get().runtimeClasspath
+  useJUnitPlatform { includeTags("ide-integration") }
+  shouldRunAfter(tasks.test)
 }

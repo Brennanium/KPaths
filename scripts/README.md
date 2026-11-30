@@ -1,6 +1,6 @@
 # Compatibility testing
 
-KPaths uses Knapshots' Gradle tasks to test Kotlin compiler and Android Studio compatibility. The tasks resolve toolchain versions and invoke KPaths-specific drivers in this directory; they run locally as well as in CI.
+KPaths uses Knapshots' Gradle tasks to test Kotlin compiler and Android Studio compatibility. The tasks resolve toolchain versions and run locally as well as in CI. The compiler task invokes KPaths’ compiler regression checks; Knapshots orchestrates editor tests directly.
 
 ```sh
 ./gradlew :kpaths-compatibility:compilerCompatibility --kotlin-version 2.4.21 --platform jvm
@@ -8,11 +8,11 @@ KPaths uses Knapshots' Gradle tasks to test Kotlin compiler and Android Studio c
 ./gradlew :kpaths-compatibility:editorCompatibility --ide-version 2026.2.2.8
 ```
 
-Native verification requires an Apple Silicon Mac and an available iOS simulator. Android Studio verification uses an isolated IDE installation; on headless Linux set `KPATHS_USE_XVFB=true` and install Xvfb. The IDE driver builds and tests the KPaths IDE artifact and runs the enabled, disabled, and diagnostic editor scenarios. Reports are written under `kpaths-compatibility/build/reports/knapshots`.
+Native verification requires an Apple Silicon Mac and an available iOS simulator. Android Studio verification uses an isolated IDE installation; on headless Linux set `KPATHS_USE_XVFB=true` and install Xvfb. The editor task prepares a local Maven repository containing the multi-version compiler plugin and runs the KPaths editor assertions. Pass `--ide-path "/path/to/Android Studio.app"` to use a local installation. The CI matrix builds one candidate and uses `--skip-preparation` to test the same JAR across IDEs. Reports are written under `kpaths-compatibility/build/reports/knapshots`.
 
 A sibling Knapshots checkout is used by default. Pass `-Pknapshots.checkout=/path/to/Knapshots` to select another checkout; CI checks out a pinned Knapshots revision into `.knapshots`.
 
-The earlier Python Kotlin Plugin Matrix scripts remain as migration references and for the specialized KEFS artifact preparation used by the editor driver. KPaths-specific publishing and documentation scripts also remain here.
+The earlier Python compatibility experiments remain as historical references. KPaths-specific publishing and documentation scripts also remain here.
 
 ## Inspiration
 
