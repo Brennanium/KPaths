@@ -4,13 +4,12 @@ import dev.knapshots.testing.compiler.CompilerHost
 import dev.knapshots.testing.compiler.CompilerRequest
 import dev.knapshots.testing.compiler.CompilerResult
 import dev.knapshots.testing.compiler.CompilerSnapshotKind
-import dev.knapshots.testing.compiler.discoverInlineSnapshotLocation
+import dev.knapshots.testing.compiler.CompilerExpectations
 import dev.knapshots.testing.compiler.assertCompiler as assertKnapshotsCompiler
 import dev.knapshots.testing.compiler.assertCompilerSnapshotFiles
 import dev.knapshots.testing.compiler.EmbeddedCompilerHost
 import java.nio.file.Path
 
-internal typealias SnapshotExpectation = dev.knapshots.testing.compiler.SnapshotExpectation
 internal typealias SnapshotRecording = dev.knapshots.testing.compiler.SnapshotRecording
 
 private fun FutureCompilerPluginContractTest.embeddedHost(): CompilerHost {
@@ -47,15 +46,10 @@ internal fun FutureCompilerPluginContractTest.assertRecordedCompiler(name: Strin
 
 internal fun FutureCompilerPluginContractTest.assertCompiler(
   source: String,
-  fir: SnapshotExpectation? = null,
-  ir: SnapshotExpectation? = null,
   compilerVersion: String = checkNotNull(System.getProperty("kpaths.testKotlinVersion")),
   record: SnapshotRecording = SnapshotRecording.valueOf(System.getProperty("kpaths.snapshotRecording", "none").uppercase()),
   recordVersion: Boolean = System.getProperty("kpaths.snapshotRecordVersion", "false").toBooleanStrict(),
+  block: CompilerExpectations.() -> Unit = {},
 ) {
-  val location = if (record != SnapshotRecording.NONE) {
-    val project = Path.of(checkNotNull(System.getProperty("kpaths.projectDir")))
-    discoverInlineSnapshotLocation(listOf(project.resolve("kpaths-compiler-plugin-fixture/src/test/kotlin")))
-  } else null
-  assertKnapshotsCompiler(source, compilerVersion, embeddedHost(), fir, ir, record, recordVersion, location)
+  assertKnapshotsCompiler(source, compilerVersion, embeddedHost(), record = record, recordVersion = recordVersion, block = block)
 }

@@ -1,10 +1,24 @@
 package dev.kpaths.compiler.fixture
 
-import dev.knapshots.testing.compiler.SnapshotExpectation
+import dev.knapshots.testing.compiler.CompilerSource
 import dev.knapshots.testing.compiler.assertCompiler
 import kotlin.test.Test
 
 class KnapshotsCompilerTest {
+  @Test fun `generated path can be used from another source file`() {
+    assertCompiler(
+      source = """
+        import fixture.Person
+        val name = Person.Paths.name
+      """,
+      additionalSources = listOf(CompilerSource("Person.kt", """
+        package fixture
+        import dev.kpaths.annotations.Pathable
+        @Pathable data class Person(val name: String)
+      """)),
+    ) { succeeds() }
+  }
+
   @Test fun `generates a property path`() {
     assertCompiler("""
       import dev.kpaths.annotations.Pathable
@@ -22,13 +36,13 @@ class KnapshotsCompilerTest {
       fir("""
         KPaths resolved FIR callables
       """)
-      diagnostics { snapshot("""
+      diagnostics("""
         import dev.kpaths.annotations.PathName
         import dev.kpaths.annotations.Pathable
         @Pathable data class Person(@PathName("not a name") val name: String)
                                                                 ^~~~
         error: [KPaths] @PathName value 'not a name' must be a single Kotlin identifier, without a package or dot.
-      """) }
+      """)
     }
   }
 
@@ -40,14 +54,15 @@ class KnapshotsCompilerTest {
         @Pathable(copyWritableVals = true) data class Note(val body: String)
         val body = Note.Paths.body
       """,
-      fir = SnapshotExpectation("""
+    ) {
+      fir("""
         KPaths resolved FIR callables
 
         fixture/Note.Paths.body
         public final val body: R|dev/kpaths/core/WritableKeyPath<fixture/Note, kotlin/String>|
             public get(): R|dev/kpaths/core/WritableKeyPath<fixture/Note, kotlin/String>|
-      """),
-      ir = SnapshotExpectation("""
+      """)
+      ir("""
         KPaths post-generation IR
 
         class fixture.Note.Paths
@@ -61,8 +76,8 @@ class KnapshotsCompilerTest {
           fun get(root: fixture.Note): kotlin.String
           fun get(root: kotlin.Any): kotlin.Any
           fun set(root: fixture.Note, value: kotlin.String): fixture.Note
-      """),
-    )
+      """)
+    }
   }
 
 }

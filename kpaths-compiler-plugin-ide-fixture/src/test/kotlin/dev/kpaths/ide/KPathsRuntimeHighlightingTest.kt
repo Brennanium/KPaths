@@ -28,7 +28,7 @@ class KPathsRuntimeHighlightingTest : EditorFixtureTestCase() {
       val name: WritableKeyPath<Person, String> = Person.Paths.name
       val text: CaseKeyPath<Event, String> = Event.Paths.Message.text
     """) {
-      diagnosticsSnapshot("")
+      diagnostics("")
       reference("Person.Paths.name").resolves()
       reference("Event.Paths.Message.text").resolves()
     }
