@@ -25,12 +25,15 @@ class KPathsProcessorIntegrationTest {
       package fixture
       import dev.kpaths.annotations.Pathable
       @Pathable data class Document(val title: InvalidBinaryCell<String>)
-    """.trimIndent(), succeeds = false, dependencies = listOf(KspDependency("adapters", listOf(KspSource("Reader.kt", """
+    """.trimIndent(), dependencies = listOf(KspDependency("adapters", listOf(KspSource("Reader.kt", """
       package fixture
       import dev.kpaths.annotations.*
       @PathsAdapter(factory = InvalidBinaryFactory::class) class InvalidBinaryCell<T>(val value: T)
       object InvalidBinaryFactory : KPathsAdapterFactory
-    """)))), diagnostics = listOf("Invalid @PathsAdapter on 'title': the adapter factory must declare exactly one make function."))
+    """))))) {
+      outputContains("Invalid @PathsAdapter on 'title': the adapter factory must declare exactly one make function.")
+      fails()
+    }
   }
 
   @Test
@@ -46,10 +49,11 @@ class KPathsProcessorIntegrationTest {
       typealias AliasedCell<T> = Cell<T>
       typealias NestedAlias<T> = AliasedCell<T>
       @Pathable data class Document(val title: AliasedCell<String>, val nested: NestedAlias<String>)
-    """, succeeds = false, diagnostics = listOf(
-      "Invalid @PathsAdapter on 'title': type aliases of adapted storage types are not yet supported.",
-      "Invalid @PathsAdapter on 'nested': type aliases of adapted storage types are not yet supported.",
-    ))
+    """) {
+      outputContains("Invalid @PathsAdapter on 'title': type aliases of adapted storage types are not yet supported.")
+      outputContains("Invalid @PathsAdapter on 'nested': type aliases of adapted storage types are not yet supported.")
+      fails()
+    }
   }
 
   @Test
@@ -74,13 +78,12 @@ class KPathsProcessorIntegrationTest {
       }
       @Pathable data class Document(val first: Cell<String>, val second: TextCell<String>, val third: ProjectedCell<out String>)
     """.trimIndent(),
-      succeeds = false,
-      diagnostics = listOf(
-        "Invalid @PathsAdapter on 'first': make must return a KeyPath subtype.",
-        "Invalid @PathsAdapter on 'second': make type parameters must not have explicit bounds.",
-        "Invalid @PathsAdapter on 'third': storage type has unsupported projections or nullable type parameters.",
-      ),
-    )
+    ) {
+      outputContains("Invalid @PathsAdapter on 'first': make must return a KeyPath subtype.")
+      outputContains("Invalid @PathsAdapter on 'second': make type parameters must not have explicit bounds.")
+      outputContains("Invalid @PathsAdapter on 'third': storage type has unsupported projections or nullable type parameters.")
+      fails()
+    }
   }
 
   @Test
@@ -97,11 +100,10 @@ class KPathsProcessorIntegrationTest {
       }
       @Pathable data class Document(val title: Cell<String>?)
     """.trimIndent(),
-      succeeds = false,
-      diagnostics = listOf(
-        "make's KeyPath parameter does not match the generated root and storage types",
-      ),
-    )
+    ) {
+      outputContains("make's KeyPath parameter does not match the generated root and storage types")
+      fails()
+    }
   }
 
   @Test
@@ -119,11 +121,10 @@ class KPathsProcessorIntegrationTest {
       }
       @Pathable data class Document(val title: Cell<String>)
     """.trimIndent(),
-      succeeds = false,
-      diagnostics = listOf(
-        "the adapter factory must declare exactly one make function",
-      ),
-    )
+    ) {
+      outputContains("the adapter factory must declare exactly one make function")
+      fails()
+    }
   }
 
   @Test
@@ -189,7 +190,7 @@ class KPathsProcessorIntegrationTest {
         override val __kpaths_valueType get() = storage.__kpaths_valueType.requireTypeArgument(0)
         override fun get(root: Root): Value = storage.get(root).value
       }
-    """)))))
+    """))))) { succeeds() }
   }
 
   @Test
@@ -205,11 +206,10 @@ class KPathsProcessorIntegrationTest {
           class Reference(val value: Int) : Event
         }
       """.trimIndent(),
-      diagnostics = listOf(
-        "[KPaths] The generated case catalog omits 'Many', 'Reference'",
-        "allCasePaths is incomplete",
-      ),
-    )
+    ) {
+      outputContains("[KPaths] The generated case catalog omits 'Many', 'Reference'")
+      outputContains("allCasePaths is incomplete")
+    }
   }
 
   @Test
@@ -366,7 +366,7 @@ class KPathsProcessorIntegrationTest {
       """)),
       )),
       mainClass = "fixture.MainKt",
-    )
+    ) { succeeds() }
   }
 
   @Test
@@ -386,13 +386,12 @@ class KPathsProcessorIntegrationTest {
           data object Idle : Event
         }
       """.trimIndent(),
-      succeeds = false,
-      diagnostics = listOf(
-        "AmbiguousBareCompanion.kt:",
-        "[KPaths] An unnamed `companion object` must be the final member",
-        "Move it to the end of the class body",
-      ),
-    )
+    ) {
+      outputContains("AmbiguousBareCompanion.kt:")
+      outputContains("[KPaths] An unnamed `companion object` must be the final member")
+      outputContains("Move it to the end of the class body")
+      fails()
+    }
   }
 
   @Test
@@ -412,13 +411,12 @@ class KPathsProcessorIntegrationTest {
           }
         }
       """.trimIndent(),
-      succeeds = false,
-      diagnostics = listOf(
-        "CompanionPathsCollision.kt:",
-        "[KPaths] Cannot generate Person.Companion.Paths",
-        "already declares a member named 'Paths'",
-      ),
-    )
+    ) {
+      outputContains("CompanionPathsCollision.kt:")
+      outputContains("[KPaths] Cannot generate Person.Companion.Paths")
+      outputContains("already declares a member named 'Paths'")
+      fails()
+    }
   }
 
   @Test
@@ -439,13 +437,12 @@ class KPathsProcessorIntegrationTest {
         val Person.Companion.Paths: String
           get() = "existing"
       """.trimIndent(),
-      succeeds = false,
-      diagnostics = listOf(
-        "CompanionPathsExtensionCollision.kt:",
-        "[KPaths] Cannot generate Person.Companion.Paths because the top-level extension",
-        "already declares it",
-      ),
-    )
+    ) {
+      outputContains("CompanionPathsExtensionCollision.kt:")
+      outputContains("[KPaths] Cannot generate Person.Companion.Paths because the top-level extension")
+      outputContains("already declares it")
+      fails()
+    }
   }
 
   @Test
@@ -465,13 +462,12 @@ class KPathsProcessorIntegrationTest {
           }
         }
       """.trimIndent(),
-      succeeds = false,
-      diagnostics = listOf(
-        "GenericCompanionPathsFunctionCollision.kt:",
-        "[KPaths] Cannot generate Box.Paths.of",
-        "already declares a member named 'of'",
-      ),
-    )
+    ) {
+      outputContains("GenericCompanionPathsFunctionCollision.kt:")
+      outputContains("[KPaths] Cannot generate Box.Paths.of")
+      outputContains("already declares a member named 'of'")
+      fails()
+    }
   }
 
   @Test
@@ -491,13 +487,12 @@ class KPathsProcessorIntegrationTest {
           data object Idle : Event
         }
       """.trimIndent(),
-      succeeds = false,
-      diagnostics = listOf(
-        "InvalidCaseNames.kt:",
-        "[KPaths] @CaseName value 'not a name'",
-        "must be a single Kotlin identifier",
-      ),
-    )
+    ) {
+      outputContains("InvalidCaseNames.kt:")
+      outputContains("[KPaths] @CaseName value 'not a name'")
+      outputContains("must be a single Kotlin identifier")
+      fails()
+    }
   }
 
   @Test
@@ -516,12 +511,11 @@ class KPathsProcessorIntegrationTest {
           @PathName("not a name") val legalName: String,
         )
       """.trimIndent(),
-      succeeds = false,
-      diagnostics = listOf(
-        "InvalidPathName.kt:",
-        "[KPaths] @PathName value 'not a name'",
-      ),
-    )
+    ) {
+      outputContains("InvalidPathName.kt:")
+      outputContains("[KPaths] @PathName value 'not a name'")
+      fails()
+    }
   }
 
   @Test
@@ -541,14 +535,13 @@ class KPathsProcessorIntegrationTest {
           val name: String,
         )
       """.trimIndent(),
-      succeeds = false,
-      diagnostics = listOf(
-        "PathNameCollision.kt:",
-        "'name' would name both",
-        "property 'legalName'",
-        "property 'name'",
-      ),
-    )
+    ) {
+      outputContains("PathNameCollision.kt:")
+      outputContains("'name' would name both")
+      outputContains("property 'legalName'")
+      outputContains("property 'name'")
+      fails()
+    }
   }
 
   @Test
@@ -572,14 +565,13 @@ class KPathsProcessorIntegrationTest {
           data class Message(val text: String) : Event
         }
       """.trimIndent(),
-      succeeds = false,
-      diagnostics = listOf(
-        "CaseNameCollision.kt:",
-        "[KPaths] Cannot generate paths because 'MessagePaths' would name both",
-        "the case path for 'Idle'",
-        "the property-path namespace for case 'Message'",
-      ),
-    )
+    ) {
+      outputContains("CaseNameCollision.kt:")
+      outputContains("[KPaths] Cannot generate paths because 'MessagePaths' would name both")
+      outputContains("the case path for 'Idle'")
+      outputContains("the property-path namespace for case 'Message'")
+      fails()
+    }
   }
 
   @Test
@@ -597,13 +589,12 @@ class KPathsProcessorIntegrationTest {
           data object Idle : InvalidLoadable<Nothing>
         }
       """.trimIndent(),
-      succeeds = false,
-      diagnostics = listOf(
-        "InvalidLoadable.kt:",
-        "[KPaths] Cannot generate 'Idle'",
-        "must forward that type parameter, or refine it to Nothing through an `out` parameter",
-      ),
-    )
+    ) {
+      outputContains("InvalidLoadable.kt:")
+      outputContains("[KPaths] Cannot generate 'Idle'")
+      outputContains("must forward that type parameter, or refine it to Nothing through an `out` parameter")
+      fails()
+    }
   }
 
   @Test
@@ -618,11 +609,10 @@ class KPathsProcessorIntegrationTest {
           private set
       }
     """.trimIndent(),
-      succeeds = false,
-      diagnostics = listOf(
-        "[KPaths] Data-class property 'count' must be declared in the primary constructor or have an accessible setter",
-      ),
-    )
+    ) {
+      outputContains("[KPaths] Data-class property 'count' must be declared in the primary constructor or have an accessible setter")
+      fails()
+    }
   }
 
   @Test
@@ -638,13 +628,12 @@ class KPathsProcessorIntegrationTest {
         @Pathable
         data class ReservedPrefix(val __kpaths_rootType: String)
       """.trimIndent(),
-      succeeds = false,
-      diagnostics = listOf(
-        "ReservedPrefix.kt:",
-        "[KPaths] Cannot generate paths because property '__kpaths_rootType'",
-        "uses the reserved '__kpaths_' prefix",
-      ),
-    )
+    ) {
+      outputContains("ReservedPrefix.kt:")
+      outputContains("[KPaths] Cannot generate paths because property '__kpaths_rootType'")
+      outputContains("uses the reserved '__kpaths_' prefix")
+      fails()
+    }
   }
 
   @Test
@@ -664,13 +653,12 @@ class KPathsProcessorIntegrationTest {
           data class Connected(override val Connected: String) : Connection()
         }
       """.trimIndent(),
-      succeeds = false,
-      diagnostics = listOf(
-        "PropertyCaseCollision.kt:",
-        "[KPaths] Cannot generate paths because 'Connected' would name both",
-        "the key path for property 'Connected' and the case path for 'Connected'",
-      ),
-    )
+    ) {
+      outputContains("PropertyCaseCollision.kt:")
+      outputContains("[KPaths] Cannot generate paths because 'Connected' would name both")
+      outputContains("the key path for property 'Connected' and the case path for 'Connected'")
+      fails()
+    }
   }
 
   @Test
@@ -688,13 +676,12 @@ class KPathsProcessorIntegrationTest {
           data object allCasePaths : Event
         }
       """.trimIndent(),
-      succeeds = false,
-      diagnostics = listOf(
-        "CaseCatalogCollision.kt:",
-        "[KPaths] Cannot generate paths because 'allCasePaths' would name both",
-        "the case path for 'allCasePaths' and the generated catalog of all case paths",
-      ),
-    )
+    ) {
+      outputContains("CaseCatalogCollision.kt:")
+      outputContains("[KPaths] Cannot generate paths because 'allCasePaths' would name both")
+      outputContains("the case path for 'allCasePaths' and the generated catalog of all case paths")
+      fails()
+    }
   }
 
   @Test
@@ -712,14 +699,13 @@ class KPathsProcessorIntegrationTest {
 
         object PersonPaths
       """.trimIndent(),
-      succeeds = false,
-      diagnostics = listOf(
-        "TopLevelCollision.kt:",
-        "[KPaths] Cannot generate 'PersonPaths' because it conflicts with existing top-level",
-        "type 'fixture.PersonPaths'",
-        "@Pathable(\"CustomPersonPaths\")",
-      ),
-    )
+    ) {
+      outputContains("TopLevelCollision.kt:")
+      outputContains("[KPaths] Cannot generate 'PersonPaths' because it conflicts with existing top-level")
+      outputContains("type 'fixture.PersonPaths'")
+      outputContains("@Pathable(\"CustomPersonPaths\")")
+      fails()
+    }
   }
 
   @Test
@@ -738,14 +724,13 @@ class KPathsProcessorIntegrationTest {
         @Pathable("SharedPaths")
         data class Second(val value: Int)
       """.trimIndent(),
-      succeeds = false,
-      diagnostics = listOf(
-        "DuplicateCustomNames.kt:",
-        "[KPaths] Cannot generate 'SharedPaths' because @Pathable also requests that name",
-        "'fixture.First'",
-        "'fixture.Second'",
-      ),
-    )
+    ) {
+      outputContains("DuplicateCustomNames.kt:")
+      outputContains("[KPaths] Cannot generate 'SharedPaths' because @Pathable also requests that name")
+      outputContains("'fixture.First'")
+      outputContains("'fixture.Second'")
+      fails()
+    }
   }
 
   @Test
@@ -763,13 +748,12 @@ class KPathsProcessorIntegrationTest {
 
         typealias PersonPaths = String
       """.trimIndent(),
-      succeeds = false,
-      diagnostics = listOf(
-        "TypeAliasCollision.kt:",
-        "[KPaths] Cannot generate 'PersonPaths' because it conflicts with existing top-level",
-        "type alias 'fixture.PersonPaths'",
-      ),
-    )
+    ) {
+      outputContains("TypeAliasCollision.kt:")
+      outputContains("[KPaths] Cannot generate 'PersonPaths' because it conflicts with existing top-level")
+      outputContains("type alias 'fixture.PersonPaths'")
+      fails()
+    }
   }
 
   @Test
@@ -787,13 +771,12 @@ class KPathsProcessorIntegrationTest {
           data object __kpaths_rootType : ReservedCasePrefix
         }
       """.trimIndent(),
-      succeeds = false,
-      diagnostics = listOf(
-        "ReservedCasePrefix.kt:",
-        "[KPaths] Cannot generate paths because case '__kpaths_rootType'",
-        "uses the reserved '__kpaths_' prefix",
-      ),
-    )
+    ) {
+      outputContains("ReservedCasePrefix.kt:")
+      outputContains("[KPaths] Cannot generate paths because case '__kpaths_rootType'")
+      outputContains("uses the reserved '__kpaths_' prefix")
+      fails()
+    }
   }
 
   @Test
@@ -809,13 +792,12 @@ class KPathsProcessorIntegrationTest {
         @Pathable
         data class Box<Value>(val Companion: Value)
       """.trimIndent(),
-      succeeds = false,
-      diagnostics = listOf(
-        "CompanionCollision.kt:",
-        "[KPaths] Cannot generate paths because 'Companion' would name both",
-        "the generated generic-path companion and the key path for property 'Companion'",
-      ),
-    )
+    ) {
+      outputContains("CompanionCollision.kt:")
+      outputContains("[KPaths] Cannot generate paths because 'Companion' would name both")
+      outputContains("the generated generic-path companion and the key path for property 'Companion'")
+      fails()
+    }
   }
 
   @Test
@@ -831,13 +813,12 @@ class KPathsProcessorIntegrationTest {
         @Pathable
         data class Person(val name: String)
       """.trimIndent(),
-      succeeds = false,
-      diagnostics = listOf(
-        "PersonPaths.kt:",
-        "[KPaths] Cannot generate 'PersonPaths.kt' because source file",
-        "@Pathable(\"CustomPersonPaths\")",
-      ),
-    )
+    ) {
+      outputContains("PersonPaths.kt:")
+      outputContains("[KPaths] Cannot generate 'PersonPaths.kt' because source file")
+      outputContains("@Pathable(\"CustomPersonPaths\")")
+      fails()
+    }
   }
 
 }

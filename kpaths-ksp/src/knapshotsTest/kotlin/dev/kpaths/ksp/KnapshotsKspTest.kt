@@ -4,7 +4,6 @@ import dev.knapshots.testing.ksp.assertKsp
 import dev.knapshots.testing.ksp.KspDependency
 import dev.knapshots.testing.ksp.KspSource
 import dev.knapshots.testing.ksp.KspProcessorProject
-import dev.knapshots.testing.compiler.SnapshotExpectation
 import kotlin.test.Test
 
 class KnapshotsKspTest {
@@ -16,7 +15,8 @@ class KnapshotsKspTest {
         @Pathable data class Person(val name: String)
         val name = PersonPaths.name
       """,
-      generated = SnapshotExpectation("""
+    ) {
+      generated("""
         // FILE: kotlin/fixture/PersonPaths.kt
         package fixture
 
@@ -30,8 +30,8 @@ class KnapshotsKspTest {
             override fun get(root: fixture.Person): kotlin.String = root.name
           }
         }
-        """),
-    )
+        """)
+    }
   }
 
   @Test fun `diagnoses invalid generated names`() {
@@ -52,13 +52,13 @@ class KnapshotsKspTest {
           private val __kpaths_rootType: dev.kpaths.core.TypeId = dev.kpaths.core.TypeId("fixture.Person")
         }
       """)
-      diagnostics { snapshot("""
+      diagnostics("""
         package fixture
         import dev.kpaths.annotations.Pathable
         import dev.kpaths.annotations.PathName
         @Pathable data class Person(@PathName("not a name") val name: String)
         error: [KPaths] @PathName value 'not a name' must be a single Kotlin identifier, without a package or dot.
-      """) }
+      """)
     }
   }
 
@@ -75,9 +75,10 @@ class KnapshotsKspTest {
         @PathsAdapter(factory = InvalidBinaryFactory::class) class InvalidBinaryCell<T>(val value: T)
         object InvalidBinaryFactory : KPathsAdapterFactory
       """)))),
-      succeeds = false,
-      diagnostics = listOf("Invalid @PathsAdapter on 'title': the adapter factory must declare exactly one make function."),
-    )
+    ) {
+      fails()
+      error("Invalid @PathsAdapter on 'title': the adapter factory must declare exactly one make function.")
+    }
   }
 
   @Test fun `runs generated paths against a type from a compiled dependency`() {
@@ -95,7 +96,7 @@ class KnapshotsKspTest {
         data class LibraryName(val value: String)
       """)))),
       mainClass = "fixture.MainKt",
-    )
+    ) { succeeds() }
   }
 
   @Test fun `reports runtime failure separately from compilation`() {
@@ -108,7 +109,7 @@ class KnapshotsKspTest {
       """,
       mainClass = "fixture.MainKt",
       executionSucceeds = false,
-    )
+    ) { succeeds() }
   }
 
   @Test fun `builds and runs an additional processor from source`() {
@@ -142,6 +143,6 @@ class KnapshotsKspTest {
         """)),
       )),
       mainClass = "fixture.MainKt",
-    )
+    ) { succeeds() }
   }
 }
