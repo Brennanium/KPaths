@@ -25,6 +25,7 @@ public class PathsContributorRegistrar : CompilerPluginRegistrar() {
     FirExtensionRegistrarAdapter.registerExtension(object : FirExtensionRegistrar() {
       override fun ExtensionRegistrarContext.configurePlugin() {
         +{ session: FirSession -> KPathsGenerationRegistry(session, bridge) }
+        +{ session: FirSession -> PathsDiagnosticCheckers(session, requestsOnly = true) }
       }
     })
     IrGenerationExtension.registerExtension(PathsIrGenerationExtension(null, bridge))

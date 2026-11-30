@@ -107,7 +107,7 @@ public class KPathsGenerationRegistry internal constructor(session: FirSession, 
     val factory = annotation.argumentMapping.mapping[org.jetbrains.kotlin.name.Name.identifier("factory")]
       as? FirGetClassCall ?: return null
     return when (val argument = factory.argument) {
-      is FirResolvedQualifier -> argument.qualifierSymbol?.classId
+      is FirResolvedQualifier -> argument.kPathsClassId
       is FirClassReferenceExpression ->
         ((argument.classTypeRef as? FirResolvedTypeRef)?.coneType as? ConeClassLikeType)?.lookupTag?.classId
       else -> null

@@ -12,7 +12,7 @@ internal class PathsFirRegistrar(
     +{ session: org.jetbrains.kotlin.fir.FirSession -> KPathsGenerationRegistry(session, adapterBridge) }
     +::PathsDeclarationGenerator
     +::PathsRootCasePathableSupertypeGenerator
-    +::PathsDiagnosticCheckers
+    +{ session: org.jetbrains.kotlin.fir.FirSession -> PathsDiagnosticCheckers(session) }
     firSnapshot?.let { snapshot ->
       +{ session: org.jetbrains.kotlin.fir.FirSession -> PathsFirSnapshotCheckers(session, snapshot) }
     }

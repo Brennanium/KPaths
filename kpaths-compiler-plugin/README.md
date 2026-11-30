@@ -13,9 +13,9 @@ The Gradle plugin configures the build, the compiler plugin generates paths, and
 | Gradle plugin ID | `dev.kpaths.gradle-plugin` | Apply this plugin to a Gradle project. It configures the Kotlin compilations that use KPaths. |
 | Compiler plugin ID | `dev.kpaths.compiler.plugin` | Identifies the loaded compiler plugin to Kotlin, including when passing compiler options. |
 | Compiler plugin artifact | `io.github.brennanium:kpaths-compiler-plugin-jvm` | Maven group and artifact for the JAR Gradle loads into the build's Kotlin compiler. |
-| IDE plugin through KEFS | `io.github.brennanium:kpaths-compiler-plugin-jvm` | An IDE-compatible build of the compiler plugin that KEFS loads into Android Studio's bundled Kotlin compiler. |
+| IDE support through KEFS | The same compiler plugin artifact | KEFS loads the compatible implementation bundled in the compiler plugin JAR. |
 
-The last two rows are **different JAR builds with the same Maven group and artifact name**. KPaths uses the shared name because KEFS' default lookup matches the build JAR's artifact name when selecting its IDE-compatible replacement. The builds are published to different repositories: the build artifact uses the KPaths version, while the IDE artifact's version includes the IDE's Kotlin compiler version as well as the KPaths version. For example, a build version `0.1.0` and IDE compiler version `2.4.20-ij262-52` select an IDE artifact version `2.4.20-ij262-52-0.1.0`. These IDE artifacts are not yet released. A distinct IDE artifact name needs a verified mapping before it can be used. The IDE plugin is supplied through KEFS, not installed as a standalone Android Studio plugin. See the [KEFS integration guide](../kpaths-kefs-ide-fixture/README.md) for the current setup and the [Gradle plugin guide](../kpaths-gradle-plugin/README.md) for a build example.
+KPaths builds a multi-version compiler plugin JAR using the experimental Kotlin Compiler Plugin DevKit. That JAR contains compiler-specific implementations for builds and supported IDEs. KEFS can discover the appropriate IDE implementation from the same JAR, without a separate IDE-artifact repository. The compiler plugin and its IDE compatibility are still under development; the supported version matrix must be verified before release. See the [Gradle plugin guide](../kpaths-gradle-plugin/README.md) for the build integration.
 
 It proves that a `FirDeclarationGenerationExtension` can discover a source-visible `@Pathable` declaration through FIR's predicate index and synthesize a *real* nested `Paths` object:
 
@@ -213,7 +213,7 @@ JAVA_HOME=/opt/homebrew/opt/openjdk@17 \
   ./gradlew :kpaths-compiler-plugin-fixture:compileKotlinIosSimulatorArm64
 ```
 
-The JVM fixture includes in-process snippet compilation for fast compiler tests. The separate [Android Studio analysis fixture](../kpaths-compiler-plugin-ide-fixture/README.md) tests editor highlighting using the Kotlin compiler bundled with a local IDE and a test-only plugin provider. The separate [KEFS fixture](../kpaths-kefs-ide-fixture/README.md) verifies local IDE-compatible artifact publication, KEFS highlighting, and the imported consumer's symbol resolution. Its compatibility matrix records the IDE builds that have been tested. These fixtures do not yet provide a publicly distributed artifact or automatic KEFS discovery for KPaths.
+The JVM fixture includes in-process snippet compilation for fast compiler tests. A local Knapshots consumer has also verified KEFS resolution using the bundled JAR in Android Studio. The older Android Studio and KEFS fixtures exercise the previous separate-artifact approach and have not yet been migrated to the bundled build.
 
 The JVM fixture uses Knapshots for compiler assertions covering generation, diagnostics, FIR/IR snapshots, and version-specific expectations. It defaults to a sibling Knapshots checkout; set `-Pknapshots.checkout=/path/to/Knapshots` to use another checkout:
 

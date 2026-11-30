@@ -1,57 +1,27 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import org.gradle.jvm.tasks.Jar
+import org.jetbrains.kotlin.compiler.plugin.devkit.BetaAndRc
 
 plugins {
-  alias(libs.plugins.kotlin.multiplatform)
+  id("org.jetbrains.kotlin.compiler.plugin.devkit.compiler-plugin") version "0.1.0"
   `maven-publish`
 }
 
-/**
- * A compiler plugin is loaded from the single JAR passed to `-Xplugin`, rather than from an
- * application's normal Gradle runtime classpath. Keep the small, dependency-free policy model
- * inside this experimental plugin JAR so the FIR extension can share it with KSP.
- */
-val embeddedCodegenModel = configurations.create("embeddedCodegenModel")
+pluginDevKit {
+  pluginPackage.set("dev.kpaths.compiler.plugin")
+  cliVersions("2.4.20", "2.4.21", betaAndRc = BetaAndRc.NONE)
+  ideaVersions("261", max = 262)
+  componentRegistrar = "dev.kpaths.compiler.PathsPluginRegistrar"
+  commandLineProcessor = "dev.kpaths.compiler.PathsCommandLineProcessor"
+}
 
-/**
- * Research implementation of a K2 compiler-plugin version of `@Pathable`.
- *
- * Publishing is configured so a local Maven repository can exercise the consumer integration.
- * The plugin remains experimental and is not included in the public release workflow yet.
- */
-kotlin {
-  jvm {
-    compilerOptions {
-      jvmTarget.set(JvmTarget.JVM_11)
-      freeCompilerArgs.add("-opt-in=org.jetbrains.kotlin.compiler.plugin.ExperimentalCompilerApi")
-    }
-  }
-
-  sourceSets {
-    jvmMain {
-      kotlin.srcDir("src/main/kotlin")
-      resources.srcDir("src/main/resources")
-      dependencies {
-        compileOnly("org.jetbrains.kotlin:kotlin-compiler-embeddable:${libs.versions.kotlin.get()}")
-        compileOnly(project(":kpaths-codegen-model"))
-      }
+kotlin.sourceSets {
+  commonMain { kotlin.setSrcDirs(emptyList<String>()) }
+  listOf("cliMain", "ideMain").forEach { name ->
+    named(name) {
+      kotlin.setSrcDirs(listOf(file("src/main/kotlin"), rootProject.file("kpaths-codegen-model/src/main/kotlin"), file("src/$name/kotlin")))
     }
   }
 }
 
-dependencies {
-  add(
-    embeddedCodegenModel.name,
-    project(mapOf(
-      "path" to ":kpaths-codegen-model",
-      "configuration" to "jvmRuntimeElements",
-    )),
-  )
-}
-
-tasks.named<Jar>("jvmJar") {
-  dependsOn(embeddedCodegenModel)
-  from(embeddedCodegenModel.map(::zipTree)) {
-    exclude("META-INF/**")
-  }
+publishing.publications.named<MavenPublication>("k" + libs.versions.kotlin.get().substringBefore("-").replace(".", "")) {
+  artifactId = "kpaths-compiler-plugin-jvm"
 }

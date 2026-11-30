@@ -16,7 +16,7 @@ private fun FutureCompilerPluginContractTest.embeddedHost(): CompilerHost {
   val project = Path.of(checkNotNull(System.getProperty("kpaths.projectDir")))
   val version = java.util.Properties().apply { java.nio.file.Files.newInputStream(project.resolve("gradle.properties")).use(::load) }
     .getProperty("VERSION_NAME")
-  fun artifact(module: String) = project.resolve("$module/build/libs/$module-jvm-$version.jar")
+  fun artifact(module: String) = if (module == "kpaths-compiler-plugin") Path.of(checkNotNull(System.getProperty("kpaths.bundledCompilerJar"))) else project.resolve("$module/build/libs/$module-jvm-$version.jar")
   return EmbeddedCompilerHost(
     classpath = listOf(artifact("kpaths-core"), artifact("kpaths-annotations")),
     compilerArguments = listOf("-Xplugin=${artifact("kpaths-compiler-plugin")}"),

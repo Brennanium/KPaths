@@ -1,14 +1,13 @@
 package dev.kpaths.compiler
 
 import org.jetbrains.kotlin.compiler.plugin.CliOption
-import org.jetbrains.kotlin.compiler.plugin.CommandLineProcessor
+import org.jetbrains.kotlin.compiler.plugin.devkit.DevKitCLP
 import org.jetbrains.kotlin.compiler.plugin.AbstractCliOption
 import org.jetbrains.kotlin.config.CompilerConfiguration
 import org.jetbrains.kotlin.config.CompilerConfigurationKey
 
 /** Test-only compiler options for observing the experimental generator's real output. */
-public class PathsCommandLineProcessor : CommandLineProcessor {
-  override val pluginId: String = PathsPluginRegistrar.pluginId
+public class PathsCommandLineProcessor : DevKitCLP {
 
   override val pluginOptions: Collection<CliOption> = listOf(
     CliOption(

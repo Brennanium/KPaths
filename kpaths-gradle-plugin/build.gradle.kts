@@ -60,7 +60,9 @@ kotlin.sourceSets.named("main") { kotlin.srcDir(generateCoordinates) }
 tasks.test {
   useJUnitPlatform()
   dependsOn("jar")
-  dependsOn(":kpaths-compiler-plugin:jvmJar", ":kpaths-core:jvmJar", ":kpaths-annotations:jvmJar")
+  dependsOn(":kpaths-compiler-plugin:k${libs.versions.kotlin.get().substringBefore("-").replace(".", "")}Jar", ":kpaths-core:jvmJar", ":kpaths-annotations:jvmJar")
+  inputs.file(rootProject.file("kpaths-compiler-plugin/build/libs/kpaths-compiler-plugin-k${libs.versions.kotlin.get().substringBefore("-").replace(".", "")}-${project.version}.jar"))
+  systemProperty("kpaths.compilerTarget", "k" + libs.versions.kotlin.get().substringBefore("-").replace(".", ""))
   systemProperty("kpaths.projectDir", rootProject.projectDir.absolutePath)
   systemProperty("kpaths.version", project.version.toString())
   systemProperty("kpaths.kotlinVersion", libs.versions.kotlin.get())

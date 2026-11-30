@@ -5,6 +5,8 @@ plugins {
   alias(libs.plugins.kotlin.multiplatform)
 }
 
+val compilerTarget = "k" + libs.versions.kotlin.get().substringBefore("-").replace(".", "")
+
 kotlin {
   jvm()
   iosSimulatorArm64()
@@ -48,8 +50,6 @@ kotlin {
         implementation(libs.junit.jupiter)
         implementation(libs.asm)
         implementation("org.jetbrains.kotlin:kotlin-compiler-embeddable:${libs.versions.kotlin.get()}")
-        implementation(project(":kpaths-compiler-plugin"))
-        implementation(project(":kpaths-compiler-plugin-contributor"))
         runtimeOnly("org.junit.platform:junit-platform-launcher")
       }
     }
@@ -84,9 +84,10 @@ tasks.named<Test>("jvmTest") {
     excludeTags("compiler-plugin-contract")
   }
   systemProperty("kpaths.projectDir", rootProject.projectDir.absolutePath)
-  fun snippetArtifact(module: String) = rootProject.file("$module/build/libs/$module-jvm-${project.version}.jar")
-  dependsOn(":kpaths-core:jvmJar", ":kpaths-annotations:jvmJar", ":kpaths-compiler-plugin:jvmJar",
-    ":kpaths-compiler-plugin-contributor:jvmJar", ":kpaths-compiler-plugin-integration-fixture:jvmJar", "jvmJar")
+  fun snippetArtifact(module: String) = rootProject.file("$module/build/libs/$module-${if (module == "kpaths-compiler-plugin" || module == "kpaths-compiler-plugin-contributor") compilerTarget else "jvm"}-${project.version}.jar")
+  dependsOn(":kpaths-core:jvmJar", ":kpaths-annotations:jvmJar", ":kpaths-compiler-plugin:${compilerTarget}Jar",
+    ":kpaths-compiler-plugin-contributor:${compilerTarget}Jar", ":kpaths-compiler-plugin-integration-fixture:jvmJar", "jvmJar")
+  inputs.files(snippetArtifact("kpaths-compiler-plugin"), snippetArtifact("kpaths-compiler-plugin-contributor"))
   systemProperty("kpaths.snippet.pluginJar", snippetArtifact("kpaths-compiler-plugin").absolutePath)
   systemProperty("kpaths.snippet.contributorJar", snippetArtifact("kpaths-compiler-plugin-contributor").absolutePath)
   systemProperty("kpaths.snippet.classpath", files(snippetArtifact("kpaths-core"), snippetArtifact("kpaths-annotations"),
@@ -103,16 +104,16 @@ tasks.named<Test>("jvmTest") {
   systemProperty("kpaths.snapshotRecordVersion", providers.gradleProperty("kpaths.snapshotRecordVersion").orElse("false").get())
 }
 
-val pathsPluginJar = project(":kpaths-compiler-plugin").tasks.named("jvmJar")
-val contributorPluginJar = project(":kpaths-compiler-plugin-contributor").tasks.named("jvmJar")
+val pathsPluginJar = project(":kpaths-compiler-plugin").tasks.named("${compilerTarget}Jar")
+val contributorPluginJar = project(":kpaths-compiler-plugin-contributor").tasks.named("${compilerTarget}Jar")
 val pathsPluginFile = project(":kpaths-compiler-plugin")
   .layout
   .buildDirectory
-  .file("libs/kpaths-compiler-plugin-jvm-${project.version}.jar")
+  .file("libs/kpaths-compiler-plugin-${compilerTarget}-${project.version}.jar")
 val contributorPluginFile = project(":kpaths-compiler-plugin-contributor")
   .layout
   .buildDirectory
-  .file("libs/kpaths-compiler-plugin-contributor-jvm-${project.version}.jar")
+  .file("libs/kpaths-compiler-plugin-contributor-${compilerTarget}-${project.version}.jar")
 
 val jvmTest = tasks.named<Test>("jvmTest")
 tasks.register<Test>("compilerPluginContractTest") {
@@ -120,6 +121,7 @@ tasks.register<Test>("compilerPluginContractTest") {
   group = "verification"
   description = "Runs downstream compiler-plugin API acceptance contracts."
   dependsOn("compileTestKotlinJvm", pathsPluginJar, contributorPluginJar)
+  inputs.files(pathsPluginFile, contributorPluginFile)
   inputs.dir(layout.projectDirectory.dir("src/test/snapshots"))
   testClassesDirs = jvmTest.get().testClassesDirs
   classpath = jvmTest.get().classpath
@@ -127,6 +129,7 @@ tasks.register<Test>("compilerPluginContractTest") {
     includeTags("compiler-plugin-contract")
   }
   systemProperty("kpaths.projectDir", rootProject.projectDir.absolutePath)
+  systemProperty("kpaths.bundledCompilerJar", pathsPluginFile.get().asFile.absolutePath)
   systemProperty("kpaths.testKotlinVersion", providers.gradleProperty("kpaths.testKotlinVersion").orElse(libs.versions.kotlin).get())
   systemProperty("kpaths.snapshotRecording", snapshotRecording.get())
   systemProperty("kpaths.snapshotRecordVersion", providers.gradleProperty("kpaths.snapshotRecordVersion").orElse("false").get())

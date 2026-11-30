@@ -6,6 +6,7 @@ import dev.kpaths.compiler.KPathsCompilerPropertyAdapter
 import dev.kpaths.compiler.KPathsCompilerPropertyRecipe
 import dev.kpaths.compiler.kpaths
 import org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar
+import org.jetbrains.kotlin.compiler.plugin.devkit.DevKitComponentRegistrar
 import org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension
 import org.jetbrains.kotlin.config.CompilerConfiguration
 import org.jetbrains.kotlin.fir.FirSession
@@ -39,11 +40,10 @@ import org.jetbrains.kotlin.name.FqName
 import org.jetbrains.kotlin.name.Name
 
 /** Registers a deliberately tiny independent contributor to the KPaths compiler API. */
-public class ContributedPathsPluginRegistrar : CompilerPluginRegistrar() {
-  override val pluginId: String = "dev.kpaths.compiler-contributor"
-  override val supportsK2: Boolean = true
-
-  override fun ExtensionStorage.registerExtensions(configuration: CompilerConfiguration) {
+@OptIn(ExperimentalKPathsCompilerApi::class)
+public class ContributedPathsPluginRegistrar : DevKitComponentRegistrar {
+  override fun CompilerPluginRegistrar.ExtensionStorage.registerExtensions(configuration: CompilerConfiguration) {
+    with(dev.kpaths.compiler.PathsContributorRegistrar()) { this@registerExtensions.registerExtensions(configuration) }
     FirExtensionRegistrarAdapter.registerExtension(ContributedPathsFirRegistrar())
     IrGenerationExtension.registerExtension(SyntheticPathsIrGeneration())
     IrGenerationExtension.registerExtension(TrackedDraftIrGeneration())
@@ -123,8 +123,31 @@ internal class ContributedPathsGenerator(session: FirSession) : FirDeclarationGe
         ),
       )
     }
-    return emptySet()
+    return if (session.predicateBasedProvider.matches(contributedPredicate, classSymbol) || classSymbol.isContributedCatalog())
+      session.kpaths.nestedClassifierNames(classSymbol, context) else emptySet()
   }
+
+  private fun FirClassSymbol<*>.isContributedCatalog(): Boolean =
+    classId.asSingleFqName().asString().contains(".GeneratedPaths")
+
+  override fun generateNestedClassLikeDeclaration(
+    owner: FirClassSymbol<*>, name: Name, context: DeclarationGenerationContext.Nested,
+  ): org.jetbrains.kotlin.fir.symbols.impl.FirClassLikeSymbol<*>? =
+    if (session.predicateBasedProvider.matches(contributedPredicate, owner) || owner.isContributedCatalog())
+      session.kpaths.generateNestedClassifier(owner, name, context) else null
+
+  override fun getCallableNamesForClass(
+    classSymbol: FirClassSymbol<*>, context: DeclarationGenerationContext.Member,
+  ): Set<Name> = if (classSymbol.isContributedCatalog()) session.kpaths.callableNames(classSymbol, context) else emptySet()
+
+  override fun generateConstructors(context: DeclarationGenerationContext.Member): List<org.jetbrains.kotlin.fir.symbols.impl.FirConstructorSymbol> =
+    if (context.owner.isContributedCatalog()) session.kpaths.generateConstructors(context) else emptyList()
+
+  override fun generateProperties(id: CallableId, context: DeclarationGenerationContext.Member?): List<org.jetbrains.kotlin.fir.symbols.impl.FirPropertySymbol> =
+    if (context?.owner?.isContributedCatalog() == true) session.kpaths.generateProperties(id, context) else emptyList()
+
+  override fun generateFunctions(id: CallableId, context: DeclarationGenerationContext.Member?): List<org.jetbrains.kotlin.fir.symbols.impl.FirNamedFunctionSymbol> =
+    if (context?.owner?.isContributedCatalog() == true) session.kpaths.generateFunctions(id, context) else emptyList()
 
   private companion object {
     private val cellAdapter = KPathsCompilerPropertyAdapter { context ->

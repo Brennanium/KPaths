@@ -838,7 +838,7 @@ class FutureCompilerPluginContractTest {
 
     val annotations = artifact("kpaths-annotations")
     val core = artifact("kpaths-core")
-    val plugin = artifact("kpaths-compiler-plugin")
+    val plugin = Path.of(checkNotNull(System.getProperty("kpaths.bundledCompilerJar")))
     val testKotlinVersion = compilerVersion
     require(Regex("[0-9]+\\.[0-9]+\\.[0-9]+(?:-dev-[0-9]+)?").matches(testKotlinVersion)) {
       "Unsupported test compiler version format: $testKotlinVersion"

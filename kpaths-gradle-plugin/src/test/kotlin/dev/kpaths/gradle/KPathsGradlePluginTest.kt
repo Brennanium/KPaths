@@ -25,7 +25,7 @@ class KPathsGradlePluginTest {
     val repo = directory.resolve("repo")
     val module = repo.resolve("io/github/brennanium/kpaths-compiler-plugin-jvm/$version")
     Files.createDirectories(module)
-    Files.copy(project.resolve("kpaths-compiler-plugin/build/libs/kpaths-compiler-plugin-jvm-$version.jar"),
+    Files.copy(project.resolve("kpaths-compiler-plugin/build/libs/kpaths-compiler-plugin-${checkNotNull(System.getProperty("kpaths.compilerTarget"))}-$version.jar"),
       module.resolve("kpaths-compiler-plugin-jvm-$version.jar"))
     Files.writeString(module.resolve("kpaths-compiler-plugin-jvm-$version.pom"), """
       <project><modelVersion>4.0.0</modelVersion><groupId>io.github.brennanium</groupId>

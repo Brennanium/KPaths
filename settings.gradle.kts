@@ -1,10 +1,18 @@
 pluginManagement {
+  resolutionStrategy {
+    eachPlugin {
+      if (requested.id.id == "org.jetbrains.kotlin.compiler.plugin.devkit") useModule("org.jetbrains.kotlin.compiler.plugin.devkit:settings:0.1.0")
+      if (requested.id.id.startsWith("org.jetbrains.kotlin.compiler.plugin.devkit.")) useModule("org.jetbrains.kotlin.compiler.plugin.devkit:plugins:0.1.0")
+    }
+  }
   includeBuild(providers.gradleProperty("knapshots.checkout").orElse(providers.environmentVariable("KNAPSHOTS_CHECKOUT")).orElse(if (settingsDir.resolve(".knapshots/settings.gradle.kts").isFile) ".knapshots" else "../Knapshots").get())
   repositories {
     gradlePluginPortal()
     mavenCentral()
   }
 }
+
+plugins { id("org.jetbrains.kotlin.compiler.plugin.devkit") version "0.1.0" }
 
 dependencyResolutionManagement {
   repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)

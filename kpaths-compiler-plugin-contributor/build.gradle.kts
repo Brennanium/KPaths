@@ -1,31 +1,24 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.compiler.plugin.devkit.BetaAndRc
 
 plugins {
-  alias(libs.plugins.kotlin.multiplatform)
+  id("org.jetbrains.kotlin.compiler.plugin.devkit.compiler-plugin") version "0.1.0"
 }
 
-/**
- * A second compiler plugin used solely to prove KPaths' public contribution API.
- *
- * It deliberately does not depend on KPaths annotations: it asks the KPaths plugin to make an
- * externally owned declaration pathable through the session-scoped request API.
- */
-kotlin {
-  jvm {
-    compilerOptions {
-      jvmTarget.set(JvmTarget.JVM_11)
-      freeCompilerArgs.add("-opt-in=org.jetbrains.kotlin.compiler.plugin.ExperimentalCompilerApi")
-    }
+pluginDevKit {
+  pluginPackage.set("dev.kpaths.contributor")
+  cliVersions("2.4.20", "2.4.21", betaAndRc = BetaAndRc.NONE)
+  ideaVersions("261", max = 262)
+  componentRegistrar = "dev.kpaths.compiler.contributor.ContributedPathsPluginRegistrar"
+  commandLineProcessor = "dev.kpaths.compiler.contributor.DevKitContributorProcessor"
+}
+kotlin.sourceSets {
+  commonMain { kotlin.setSrcDirs(emptyList<String>()) }
+  named("cliMain") {
+    kotlin.srcDir("src/main/kotlin")
+    dependencies { implementation(project(":kpaths-compiler-plugin")) }
   }
-
-  sourceSets {
-    jvmMain {
-      kotlin.srcDir("src/main/kotlin")
-      resources.srcDir("src/main/resources")
-      dependencies {
-        compileOnly("org.jetbrains.kotlin:kotlin-compiler-embeddable:${libs.versions.kotlin.get()}")
-        compileOnly(project(":kpaths-compiler-plugin"))
-      }
-    }
+  named("ideMain") {
+    kotlin.srcDir("src/main/kotlin")
+    dependencies { implementation(project(":kpaths-compiler-plugin")) }
   }
 }

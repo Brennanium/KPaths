@@ -105,7 +105,7 @@ internal object PathsDiagnostics : KtDiagnosticsContainer() {
 
 /** Checks generated names and catalog coverage using shared policy and wording. */
 @OptIn(DirectDeclarationsAccess::class, SymbolInternals::class, ExperimentalKPathsCompilerApi::class)
-internal class PathsDiagnosticCheckers(private val pluginSession: FirSession) : FirAdditionalCheckersExtension(pluginSession) {
+internal class PathsDiagnosticCheckers(private val pluginSession: FirSession, private val requestsOnly: Boolean = false) : FirAdditionalCheckersExtension(pluginSession) {
   override fun FirDeclarationPredicateRegistrar.registerPredicates() {
     register(metaPathablePredicate)
   }
@@ -157,6 +157,7 @@ internal class PathsDiagnosticCheckers(private val pluginSession: FirSession) : 
   private inner class CatalogChecker : FirDeclarationChecker<FirRegularClass>(MppCheckerKind.Common) {
     context(context: CheckerContext, reporter: DiagnosticReporter)
     override fun check(declaration: FirRegularClass) {
+      if (requestsOnly && pluginSession.kpaths.optionsFor(declaration.symbol) == null) return
       val isPathable = declaration.annotations.any {
         ((it.annotationTypeRef as? FirResolvedTypeRef)?.coneType as? ConeClassLikeType)
           ?.lookupTag?.classId?.asSingleFqName() == pathableName
