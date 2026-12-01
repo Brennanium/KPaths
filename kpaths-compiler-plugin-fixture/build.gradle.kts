@@ -1,8 +1,10 @@
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
 import org.gradle.api.tasks.testing.Test
+import org.gradle.jvm.tasks.Jar
 
 plugins {
   alias(libs.plugins.kotlin.multiplatform)
+  id("io.github.brennanium.knapshots")
 }
 
 val compilerTarget = "k" + libs.versions.kotlin.get().substringBefore("-").replace(".", "")
@@ -38,11 +40,9 @@ kotlin {
 
     jvmTest {
       kotlin.srcDir("src/test/kotlin")
-      kotlin.srcDir("src/knapshotsHarness/kotlin")
       kotlin.srcDir("src/knapshotsTest/kotlin")
       resources.srcDir("src/knapshotsTest/resources")
       dependencies {
-        implementation("io.github.brennanium:knapshots-compiler:0.1.0-SNAPSHOT")
         implementation("io.github.brennanium:knapshots-bytecode:0.1.0-SNAPSHOT")
       }
       dependencies {
@@ -92,24 +92,29 @@ tasks.named<Test>("jvmTest") {
   systemProperty("kpaths.snippet.contributorJar", snippetArtifact("kpaths-compiler-plugin-contributor").absolutePath)
   systemProperty("kpaths.snippet.classpath", files(snippetArtifact("kpaths-core"), snippetArtifact("kpaths-annotations"),
     snippetArtifact("kpaths-compiler-plugin-fixture"), snippetArtifact("kpaths-compiler-plugin-integration-fixture")).asPath)
-  systemProperty("knapshots.compiler.pluginJar", snippetArtifact("kpaths-compiler-plugin").absolutePath)
-  systemProperty("knapshots.compiler.pluginId", "dev.kpaths.compiler.plugin")
-  systemProperty("knapshots.compiler.firOption", "firSnapshot")
-  systemProperty("knapshots.compiler.irOption", "irSnapshot")
-  systemProperty("knapshots.compiler.record", snapshotRecording.get())
-  systemProperty("knapshots.compiler.recordVersion", providers.gradleProperty("kpaths.snapshotRecordVersion").orElse("false").get())
-  systemProperty("knapshots.compiler.classpath", files(snippetArtifact("kpaths-core"), snippetArtifact("kpaths-annotations")).asPath)
   systemProperty("kpaths.testKotlinVersion", providers.gradleProperty("kpaths.testKotlinVersion").orElse(libs.versions.kotlin).get())
   systemProperty("kpaths.snapshotRecording", snapshotRecording.get())
   systemProperty("kpaths.snapshotRecordVersion", providers.gradleProperty("kpaths.snapshotRecordVersion").orElse("false").get())
 }
 
-val pathsPluginJar = project(":kpaths-compiler-plugin").tasks.named("${compilerTarget}Jar")
+val pathsPluginJar = project(":kpaths-compiler-plugin").tasks.named<Jar>("${compilerTarget}Jar")
 val contributorPluginJar = project(":kpaths-compiler-plugin-contributor").tasks.named("${compilerTarget}Jar")
-val pathsPluginFile = project(":kpaths-compiler-plugin")
-  .layout
-  .buildDirectory
-  .file("libs/kpaths-compiler-plugin-${compilerTarget}-${project.version}.jar")
+val pathsPluginFile = pathsPluginJar.flatMap { it.archiveFile }
+
+knapshots {
+  compiler()
+  compilerPlugin {
+    artifact.set(pathsPluginFile)
+    id.set("dev.kpaths.compiler.plugin")
+    firOption.set("firSnapshot")
+    irOption.set("irSnapshot")
+  }
+}
+
+tasks.withType<Test>().configureEach {
+  systemProperty("knapshots.compiler.record", snapshotRecording.get())
+  systemProperty("knapshots.compiler.recordVersion", providers.gradleProperty("kpaths.snapshotRecordVersion").orElse("false").get())
+}
 val contributorPluginFile = project(":kpaths-compiler-plugin-contributor")
   .layout
   .buildDirectory
@@ -122,7 +127,6 @@ tasks.register<Test>("compilerPluginContractTest") {
   description = "Runs downstream compiler-plugin API acceptance contracts."
   dependsOn("compileTestKotlinJvm", pathsPluginJar, contributorPluginJar)
   inputs.files(pathsPluginFile, contributorPluginFile)
-  inputs.dir(layout.projectDirectory.dir("src/test/snapshots"))
   testClassesDirs = jvmTest.get().testClassesDirs
   classpath = jvmTest.get().classpath
   useJUnitPlatform {

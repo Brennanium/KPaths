@@ -1,66 +1,33 @@
 # Compiler snapshot assertions
 
-Knapshots supplies `assertCompilerSnapshots`, which compares inline expectations with named outputs from a compilation. Its
-assertion API is independent of KPaths and the compiler driver; the KPaths fixture currently supplies
-compilation and capture. `CompilerSnapshotKind.FIR` and `CompilerSnapshotKind.IR` are predefined,
-and a caller can use another `CompilerSnapshotKind` for a different kind of output.
-
-Within the KPaths contract tests, `assertCompiler` supplies the compiler setup and snapshot files:
+KPaths uses Knapshots’ public `assertCompiler` to compare compiler output with inline expectations. The fixture configures the multi-version compiler plugin and its FIR and IR capture options once in Gradle; individual tests provide the source and the output they want to check.
 
 ```kotlin
-assertCompiler(
-  source = """/* Kotlin source */""",
-  fir = SnapshotExpectation(
-    default = """/* shared FIR */""",
-    versions = mapOf("2.5.0-dev-1234" to """/* preview FIR */"""),
-  ),
-  ir = SnapshotExpectation("""/* shared IR */"""),
-)
-```
-
-The `assertCompiler` adapter is currently private to that fixture; it isn't a published test API.
-
-Use one expectation when all tested compiler versions produce the same output. When a difference
-is intentional, supply exact-version or range overrides; an unlisted compiler version uses the default.
-Exact versions take precedence, and overlapping matching ranges are rejected. See the
-[recording and selector guide](src/test/snapshots/README.md) for the supported syntax:
-
-```kotlin
-assertCompilerSnapshots(
-  source = """
-    // Kotlin source to compile
-  """,
-  compilerVersion = compilerVersionUnderTest,
-  expected = mapOf(
-    CompilerSnapshotKind.IR to SnapshotExpectation(
-      default = """shared IR output""",
-      versions = mapOf("2.5.0-dev-1234" to """preview IR output"""),
-    ),
-  ),
-) { source, version, requested ->
-  // Compile `source` with exactly `version` and return each requested capture.
-  compilerCapture(source, version, requested)
+assertCompiler("""
+  @Pathable data class Person(val name: String)
+  val path = Person.Paths.name
+""") {
+  fir("""/* expected FIR */""")
+  ir("""/* expected IR */""")
 }
 ```
 
-`compilerCapture` in this illustration is supplied by the integrating test; it is not a built-in
-API. Assertions fail with an expected/actual diff if output differs and fail explicitly when a
-requested capture is missing. Inline snapshots can be recorded and rewritten by Knapshots when recording is enabled. The [contract tests](src/test/kotlin/dev/kpaths/compiler/fixture/FutureCompilerPluginContractTest.kt)
-show the current KPaths-backed compiler invocation and snapshots.
+For outputs that differ by compiler version, use the `default` and `versioned` blocks of the corresponding capture. Knapshots supports exact versions, families such as `2.4.*`, and ranges. Bytecode remains an explicit capture when a test needs it.
 
-The captures have different scopes:
+```kotlin
+assertCompiler(source) {
+  fir {
+    default("""shared FIR""")
+    versioned("2.5.*", """FIR for Kotlin 2.5""")
+  }
+}
+```
 
-* **FIR** is an opt-in `firSnapshot` compiler option. During FIR expression checking, it renders
-  KPaths-generated properties and functions actually referenced and resolved by the source. Entries are sorted
-  and deduplicated. FIR generation is lazy: unreferenced properties and functions, nested classes,
-  and the entire compiler frontend are not included. Add source references for callables whose
-  declarations need to be inspected. A generated function may show a FIR stub body that is
-  replaced during IR generation; it is not the final runtime implementation. FIR diagnostics are
-  separately verified by compilation tests.
-* **IR** is an opt-in `irSnapshot` option. It reports a normalized post-generation view of selected
-  KPaths-owned classes, supertypes, properties, and functions. It is not a complete IR dump and does
-  not show method bodies. Runtime and bytecode tests verify behavior and implementation details.
+Use `-Pkpaths.snapshotRecording=none`, `missing`, `failed`, or `all` to control recording for the KPaths fixture. `-Pkpaths.snapshotRecordVersion=true` records a compiler-specific override. Recording deliberately fails after writing expectations so they can be reviewed; rerun with recording disabled to verify. `-Pkpaths.testKotlinVersion=<version>` selects the compiler used by the compatibility tests.
 
-A snapshot can be requested on its own or alongside another phase in the same compilation. Both
-options are intended for compiler tests, not a stable product API. The supported compiler matrix
-and local commands are described in the [compiler compatibility guide](../kpaths-compiler-plugin/COMPATIBILITY.md).
+The two captures have different scopes:
+
+- **FIR** renders generated properties and functions that the source actually references and resolves. FIR generation is lazy, so add references for the declarations being checked. A FIR stub is not necessarily the final implementation.
+- **IR** describes selected generated classes, supertypes, properties, and functions after generation. It does not show method bodies. Runtime and bytecode tests verify implementation details.
+
+Both capture options are intended for compiler tests. The [compiler compatibility guide](../kpaths-compiler-plugin/COMPATIBILITY.md) describes supported versions and verification commands.

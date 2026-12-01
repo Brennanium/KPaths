@@ -2,6 +2,7 @@
 
 package dev.kpaths.compiler.fixture
 
+import dev.knapshots.testing.compiler.assertCompiler
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertContains
@@ -66,7 +67,9 @@ class CompilerSnippetTest {
 
   @Test
   fun `copy writable constant in a meta annotation is diagnosed`() {
-    val result = compileSnippet("MetaCopyWritableConstant.kt" to """
+    assertCompiler(
+      fileName = "MetaCopyWritableConstant.kt",
+      source = """
       package example
       import dev.kpaths.annotations.KPathsPathable
       const val ENABLE_COPY_WRITES = true
@@ -74,9 +77,8 @@ class CompilerSnippetTest {
       @Target(AnnotationTarget.CLASS) annotation class Catalogued
       @Catalogued data class Note(val body: String)
       val path = Note.Paths.body
-    """)
-    assertFalse(result.succeeded, result.messages)
-    assertContains(result.messages, "requires a literal true or false for copyWritableVals")
+      """,
+    ) { error("requires a literal true or false for copyWritableVals") }
   }
 
   @Test
@@ -96,15 +98,16 @@ class CompilerSnippetTest {
 
   @Test
   fun `copy writable constant reference is diagnosed rather than silently ignored`() {
-    val result = compileSnippet("CopyWritableConstant.kt" to """
+    assertCompiler(
+      fileName = "CopyWritableConstant.kt",
+      source = """
       package example
       import dev.kpaths.annotations.Pathable
       const val ENABLE_COPY_WRITES = true
       @Pathable(copyWritableVals = ENABLE_COPY_WRITES) data class Note(val body: String)
       val path = Note.Paths.body
-    """)
-    assertFalse(result.succeeded, result.messages)
-    assertContains(result.messages, "requires a literal true or false for copyWritableVals")
+      """,
+    ) { error("requires a literal true or false for copyWritableVals") }
   }
 
   @Test
@@ -131,14 +134,15 @@ class CompilerSnippetTest {
 
   @Test
   fun `declarative adapter reports invalid factory from dependency metadata`() {
-    val result = compileSnippet("InvalidBinaryAdapter.kt" to """
+    assertCompiler(
+      fileName = "InvalidBinaryAdapter.kt",
+      source = """
       package example
       import dev.kpaths.annotations.Pathable
       import dev.kpaths.compiler.integration.InvalidBinaryCell
       @Pathable data class Document(val title: InvalidBinaryCell<String>)
-    """)
-    assertFalse(result.succeeded, result.messages)
-    assertContains(result.messages, "Invalid @PathsAdapter on 'title': the adapter factory must declare exactly one make function.")
+      """,
+    ) { error("Invalid @PathsAdapter on 'title': the adapter factory must declare exactly one make function.") }
   }
 
   @Test
