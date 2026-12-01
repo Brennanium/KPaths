@@ -104,6 +104,7 @@ val pathsPluginFile = pathsPluginJar.flatMap { it.archiveFile }
 knapshots {
   compiler()
   compilerPlugin {
+    kotlinVersion.set(providers.gradleProperty("kpaths.testKotlinVersion").orElse(libs.versions.kotlin))
     artifact.set(pathsPluginFile)
     id.set("dev.kpaths.compiler.plugin")
     firOption.set("firSnapshot")
