@@ -31,7 +31,7 @@ class KPathsProcessorIntegrationTest {
       @PathsAdapter(factory = InvalidBinaryFactory::class) class InvalidBinaryCell<T>(val value: T)
       object InvalidBinaryFactory : KPathsAdapterFactory
     """))))) {
-      outputContains("Invalid @PathsAdapter on 'title': the adapter factory must declare exactly one make function.")
+      error("Invalid @PathsAdapter on 'title': the adapter factory must declare exactly one make function.")
       fails()
     }
   }
@@ -50,8 +50,8 @@ class KPathsProcessorIntegrationTest {
       typealias NestedAlias<T> = AliasedCell<T>
       @Pathable data class Document(val title: AliasedCell<String>, val nested: NestedAlias<String>)
     """) {
-      outputContains("Invalid @PathsAdapter on 'title': type aliases of adapted storage types are not yet supported.")
-      outputContains("Invalid @PathsAdapter on 'nested': type aliases of adapted storage types are not yet supported.")
+      error("Invalid @PathsAdapter on 'title': type aliases of adapted storage types are not yet supported.")
+      error("Invalid @PathsAdapter on 'nested': type aliases of adapted storage types are not yet supported.")
       fails()
     }
   }
@@ -79,9 +79,9 @@ class KPathsProcessorIntegrationTest {
       @Pathable data class Document(val first: Cell<String>, val second: TextCell<String>, val third: ProjectedCell<out String>)
     """.trimIndent(),
     ) {
-      outputContains("Invalid @PathsAdapter on 'first': make must return a KeyPath subtype.")
-      outputContains("Invalid @PathsAdapter on 'second': make type parameters must not have explicit bounds.")
-      outputContains("Invalid @PathsAdapter on 'third': storage type has unsupported projections or nullable type parameters.")
+      error("Invalid @PathsAdapter on 'first': make must return a KeyPath subtype.")
+      error("Invalid @PathsAdapter on 'second': make type parameters must not have explicit bounds.")
+      error("Invalid @PathsAdapter on 'third': storage type has unsupported projections or nullable type parameters.")
       fails()
     }
   }
@@ -101,7 +101,7 @@ class KPathsProcessorIntegrationTest {
       @Pathable data class Document(val title: Cell<String>?)
     """.trimIndent(),
     ) {
-      outputContains("make's KeyPath parameter does not match the generated root and storage types")
+      error("make's KeyPath parameter does not match the generated root and storage types")
       fails()
     }
   }
@@ -122,7 +122,7 @@ class KPathsProcessorIntegrationTest {
       @Pathable data class Document(val title: Cell<String>)
     """.trimIndent(),
     ) {
-      outputContains("the adapter factory must declare exactly one make function")
+      error("the adapter factory must declare exactly one make function")
       fails()
     }
   }

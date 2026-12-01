@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
   alias(libs.plugins.kotlin.multiplatform)
   alias(libs.plugins.vanniktech.maven.publish)
+  id("io.github.brennanium.knapshots")
 }
 
 mavenPublishing {
@@ -58,32 +59,19 @@ kotlin {
     jvmTest {
       kotlin.srcDir("src/test/kotlin")
       kotlin.srcDir("src/knapshotsTest/kotlin")
-      dependencies { implementation("io.github.brennanium:knapshots-ksp:0.1.0-SNAPSHOT") }
       dependencies {
         implementation(kotlin("test"))
         implementation(libs.junit.jupiter)
         runtimeOnly("org.junit.platform:junit-platform-launcher")
+        runtimeOnly(project(":kpaths-core"))
       }
     }
   }
 }
 
+knapshots { ksp() }
+
 tasks.named<Test>("jvmTest") {
-  dependsOn(
-    ":kpaths-annotations:jvmJar",
-    ":kpaths-codegen-model:jvmJar",
-    ":kpaths-core:jvmJar",
-    ":kpaths-ksp-codegen:jvmJar",
-    ":kpaths-ksp:jvmJar",
-  )
-  systemProperty("kpaths.projectDir", rootProject.projectDir.absolutePath)
-  run {
-    fun artifact(module: String) = rootProject.file("$module/build/libs/$module-jvm-${project.version}.jar")
-    systemProperty("knapshots.ksp.version", libs.versions.ksp.get())
-    systemProperty("knapshots.ksp.kotlinVersion", libs.versions.kotlin.get())
-    systemProperty("knapshots.ksp.record", providers.gradleProperty("knapshots.ksp.record").orElse("none").get())
-    systemProperty("knapshots.ksp.processorClasspath", files(artifact("kpaths-ksp"), configurations.getByName("jvmRuntimeClasspath")).asPath)
-    systemProperty("knapshots.ksp.classpath", files(artifact("kpaths-core"), artifact("kpaths-annotations")).asPath)
-  }
+  systemProperty("knapshots.ksp.record", providers.gradleProperty("knapshots.ksp.record").orElse("none").get())
   useJUnitPlatform()
 }
