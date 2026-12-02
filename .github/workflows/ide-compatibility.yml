@@ -12,11 +12,9 @@ on:
       - 'kpaths-kefs-ide-fixture/ide-compatibility.json'
       - 'scripts/ide_compatibility_matrix.py'
       - 'gradle/libs.versions.toml'
-      - 'gradle/knapshots-revision.txt'
       - 'settings.gradle.kts'
       - 'build.gradle.kts'
       - '.github/workflows/ide-compatibility.yml'
-      - '.github/actions/checkout-knapshots/**'
       - '!**/*.md'
   push:
     branches: [main, 'ci/ide-compatibility/**']
@@ -30,11 +28,9 @@ on:
       - 'kpaths-kefs-ide-fixture/ide-compatibility.json'
       - 'scripts/ide_compatibility_matrix.py'
       - 'gradle/libs.versions.toml'
-      - 'gradle/knapshots-revision.txt'
       - 'settings.gradle.kts'
       - 'build.gradle.kts'
       - '.github/workflows/ide-compatibility.yml'
-      - '.github/actions/checkout-knapshots/**'
       - '!**/*.md'
   workflow_dispatch:
     inputs:
@@ -48,6 +44,10 @@ on:
 permissions:
   contents: read
 
+# Bound parallel compiler work on CI runners, including nested Gradle builds.
+env:
+  GRADLE_OPTS: "-Dorg.gradle.workers.max=2 -Dkotlin.daemon.jvm.options=-Xmx2g"
+
 concurrency:
   group: ide-compatibility-${{ github.workflow }}-${{ github.head_ref || github.ref }}
   cancel-in-progress: true
@@ -60,7 +60,6 @@ jobs:
       versions: ${{ steps.select.outputs.versions }}
     steps:
       - uses: actions/checkout@v6
-      - uses: ./.github/actions/checkout-knapshots
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
@@ -85,7 +84,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - uses: ./.github/actions/checkout-knapshots
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -108,45 +106,9 @@ jobs:
           path: build/functionalTestRepo/
           if-no-files-found: error
 
-  adapter:
-    name: Build one Knapshots editor adapter
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-      - uses: ./.github/actions/checkout-knapshots
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '25'
-      - name: Record IDE toolchain
-        run: echo "KPATHS_JDK25=$JAVA_HOME" >> "$GITHUB_ENV"
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
-      - name: Build against the oldest supported IDE baseline
-        env:
-          KNAPSHOTS_CHECKOUT: ${{ github.workspace }}/.knapshots
-          KNAPSHOTS_VERSION: 0.1.0-ci
-        run: |
-          set -euo pipefail
-          export GRADLE_OPTS="-Dorg.gradle.java.installations.paths=$KPATHS_JDK25"
-          ./.knapshots/gradlew -p .knapshots/ci/bundled-adapter-build-matrix \
-            editorCompatibility --ide-version 2026.1.4.8 --no-configuration-cache
-          mkdir -p build/knapshots-adapter
-          cp .knapshots/ci/bundled-adapter-builder/build/distributions/knapshots-adapter-builder-0.1.0-ci.zip build/knapshots-adapter/adapter.zip
-          cd build/knapshots-adapter
-          shasum -a 256 adapter.zip > adapter.sha256
-      - uses: actions/upload-artifact@v6
-        with:
-          name: knapshots-editor-adapter
-          path: build/knapshots-adapter/
-          if-no-files-found: error
-
   ide:
     name: Android Studio ${{ matrix.version }} / ${{ matrix.os }}
-    needs: [matrix, candidate, adapter]
+    needs: [matrix, candidate]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     strategy:
@@ -156,7 +118,6 @@ jobs:
         os: [ubuntu-latest, macos-15]
     steps:
       - uses: actions/checkout@v6
-      - uses: ./.github/actions/checkout-knapshots
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
@@ -175,14 +136,9 @@ jobs:
         with:
           name: kpaths-compiler-candidate
           path: build/functionalTestRepo
-      - uses: actions/download-artifact@v7
-        with:
-          name: knapshots-editor-adapter
-          path: build/knapshots-adapter
       - name: Verify candidate identity
         run: |
           (cd build/functionalTestRepo && shasum -a 256 -c compiler-candidate.sha256)
-          (cd build/knapshots-adapter && shasum -a 256 -c adapter.sha256)
       - name: Install virtual display
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y xvfb
@@ -191,11 +147,10 @@ jobs:
         env:
           IDE_SELECTOR: ${{ matrix.version }}
           KPATHS_USE_XVFB: ${{ runner.os == 'Linux' && 'true' || 'false' }}
-          KNAPSHOTS_IDE_ADAPTER_ARCHIVE: ${{ github.workspace }}/build/knapshots-adapter/adapter.zip
         shell: bash
         run: |
           set -euo pipefail
-          export GRADLE_OPTS="-Dorg.gradle.java.installations.paths=$KPATHS_JDK25"
+          export GRADLE_OPTS="$GRADLE_OPTS -Dorg.gradle.java.installations.paths=$KPATHS_JDK25"
           mkdir -p build/ide-compatibility
           ./gradlew :kpaths-compatibility:editorCompatibility --ide-version "$IDE_SELECTOR" --skip-preparation --no-configuration-cache \
             2>&1 | tee build/ide-compatibility/runner.log

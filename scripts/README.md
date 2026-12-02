@@ -10,7 +10,7 @@ KPaths uses Knapshots' Gradle tasks to test Kotlin compiler and Android Studio c
 
 Native verification requires an Apple Silicon Mac and an available iOS simulator. Android Studio verification uses an isolated IDE installation; on headless Linux set `KPATHS_USE_XVFB=true` and install Xvfb. The editor task prepares a local Maven repository containing the multi-version compiler plugin and runs the KPaths editor assertions. Pass `--ide-path "/path/to/Android Studio.app"` to use a local installation. The CI matrix builds one candidate and uses `--skip-preparation` to test the same JAR across IDEs. Reports are written under `kpaths-compatibility/build/reports/knapshots`.
 
-A sibling Knapshots checkout is used by default. Pass `-Pknapshots.checkout=/path/to/Knapshots` to select another checkout; CI checks out a pinned Knapshots revision into `.knapshots`.
+The tests use Knapshots 0.1.0 from Maven Central; no Knapshots checkout is required.
 
 The earlier Python compatibility experiments remain as historical references. KPaths-specific publishing and documentation scripts also remain here.
 

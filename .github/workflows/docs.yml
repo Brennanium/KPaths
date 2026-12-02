@@ -6,7 +6,6 @@ on:
     tags: ["[0-9]*.[0-9]*.[0-9]*"]
     paths:
       - ".github/workflows/docs.yml"
-      - ".github/actions/checkout-knapshots/**"
       - "build.gradle.kts"
       - "settings.gradle.kts"
       - "dokka-module.md"
@@ -34,6 +33,10 @@ permissions:
   pages: write
   id-token: write
 
+# Bound parallel compiler work on CI runners, including nested Gradle builds.
+env:
+  GRADLE_OPTS: "-Dorg.gradle.workers.max=2 -Dkotlin.daemon.jvm.options=-Xmx2g"
+
 concurrency:
   group: github-pages
   cancel-in-progress: false
@@ -48,7 +51,6 @@ jobs:
           # the root, alongside snapshots built from every release tag.
           ref: main
           fetch-depth: 0
-      - uses: ./.github/actions/checkout-knapshots
       - uses: actions/setup-java@v5
         with:
           distribution: temurin

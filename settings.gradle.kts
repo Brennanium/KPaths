@@ -1,11 +1,14 @@
 pluginManagement {
+  plugins {
+    id("io.github.brennanium.knapshots") version "0.1.0"
+    id("io.github.brennanium.knapshots.compatibility") version "0.1.0"
+  }
   resolutionStrategy {
     eachPlugin {
       if (requested.id.id == "org.jetbrains.kotlin.compiler.plugin.devkit") useModule("org.jetbrains.kotlin.compiler.plugin.devkit:settings:0.1.0")
       if (requested.id.id.startsWith("org.jetbrains.kotlin.compiler.plugin.devkit.")) useModule("org.jetbrains.kotlin.compiler.plugin.devkit:plugins:0.1.0")
     }
   }
-  includeBuild(providers.gradleProperty("knapshots.checkout").orElse(providers.environmentVariable("KNAPSHOTS_CHECKOUT")).orElse(if (settingsDir.resolve(".knapshots/settings.gradle.kts").isFile) ".knapshots" else "../Knapshots").get())
   repositories {
     gradlePluginPortal()
     mavenCentral()
@@ -29,9 +32,6 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "KPaths"
-
-// Use a local Knapshots checkout while the testing toolkit is in development.
-includeBuild(providers.gradleProperty("knapshots.checkout").orElse(providers.environmentVariable("KNAPSHOTS_CHECKOUT")).orElse(if (settingsDir.resolve(".knapshots/settings.gradle.kts").isFile) ".knapshots" else "../Knapshots").get())
 
 include(
   ":kpaths-annotations",

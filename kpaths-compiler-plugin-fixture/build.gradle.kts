@@ -43,7 +43,7 @@ kotlin {
       kotlin.srcDir("src/knapshotsTest/kotlin")
       resources.srcDir("src/knapshotsTest/resources")
       dependencies {
-        implementation("io.github.brennanium:knapshots-bytecode:0.1.0-SNAPSHOT")
+        implementation("io.github.brennanium:knapshots-bytecode:0.1.0")
       }
       dependencies {
         implementation(kotlin("test"))

@@ -11,13 +11,16 @@ on:
 permissions:
   contents: read
 
+# Bound parallel compiler work on CI runners, including nested Gradle builds.
+env:
+  GRADLE_OPTS: "-Dorg.gradle.workers.max=2 -Dkotlin.daemon.jvm.options=-Xmx2g"
+
 jobs:
   publish:
     name: Sign and upload release artifacts
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v6
-      - uses: ./.github/actions/checkout-knapshots
       - uses: actions/setup-java@v5
         with:
           distribution: temurin

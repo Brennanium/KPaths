@@ -215,10 +215,10 @@ JAVA_HOME=/opt/homebrew/opt/openjdk@17 \
 
 The JVM fixture includes in-process snippet compilation for fast compiler tests. A local Knapshots consumer has also verified KEFS resolution using the bundled JAR in Android Studio. The older Android Studio and KEFS fixtures exercise the previous separate-artifact approach and have not yet been migrated to the bundled build.
 
-The JVM fixture uses Knapshots for compiler assertions covering generation, diagnostics, FIR/IR snapshots, and version-specific expectations. It defaults to a sibling Knapshots checkout; set `-Pknapshots.checkout=/path/to/Knapshots` to use another checkout:
+The JVM fixture uses Knapshots from Maven Central for compiler assertions covering generation, diagnostics, FIR/IR snapshots, and version-specific expectations:
 
 ```shell
-./gradlew :kpaths-compiler-plugin-fixture:jvmTest -Pknapshots.checkout=/path/to/Knapshots --tests '*KnapshotsCompilerTest'
+./gradlew :kpaths-compiler-plugin-fixture:jvmTest --tests '*KnapshotsCompilerTest'
 ```
 
 The downstream compiler contract suite also uses Knapshots to compare and record its existing inline and file-backed snapshots.
@@ -226,7 +226,7 @@ The downstream compiler contract suite also uses Knapshots to compare and record
 The existing KSP processor fixture also uses the Knapshots host for its compilation, diagnostics, binary-dependency, and execution checks. A separate integration test checks generated Kotlin source and the host's additional features:
 
 ```shell
-./gradlew :kpaths-ksp:jvmTest -Pknapshots.checkout=/path/to/Knapshots --tests '*KnapshotsKspTest'
+./gradlew :kpaths-ksp:jvmTest --tests '*KnapshotsKspTest'
 ```
 
 This intentionally proves source resolution, object construction, cached direct read-only, reference-writable, and data-class copy-writable KeyPath members, direct whole-case CaseKeyPaths, enum-entry CaseKeyPaths, binary meta-annotation discovery, an external compiler-plugin request, metadata, and JVM/Native backend portability. `copyWritableVals` works through direct `@Pathable`, `@KPathsPathable` meta-annotations, and a contributing compiler plugin's `KPathsGenerationOptions`. Generated `allCasePaths` catalogs use the canonical associated-value paths for object cases and cases with one to three properties. Cases without a supported canonical payload are omitted, so `case` can fail for those cases; the plugin warns when it generates an incomplete catalog. Broader diagnostics and conformance coverage remain future work. In compiler-plugin mode, source annotations must spell `copyWritableVals` with a literal `true` or `false`, rather than a `const val` reference. FIR can request generated signatures before constant references are resolved; the plugin reports an error instead of silently producing a read-only path. KSP mode continues to support constant annotation arguments. `@PathsAdapter` establishes the binary metadata contract and factory lookup. Explicit catalog requests can supply compiler-side adapters; automatic integration-wide registration of those lower-level IR adapters and broader adapter validation remain future work.
